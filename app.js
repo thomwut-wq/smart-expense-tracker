@@ -2,7 +2,8 @@
 (function () {
   "use strict";
 
-  var STORAGE_KEY = "smart-expense-tracker:transactions";
+  var Auth = window.ExpenseAuth;
+  var STORAGE_KEY = "smart-expense-tracker:transactions"; // overwritten per user
   var CATEGORIES = window.ExpenseParser.CATEGORIES;
 
   // Colors used for category bars (Tailwind-ish hex values).
@@ -288,10 +289,113 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
-    populateCategorySelect();
-    bindEvents();
+  // ---- Auth UI -----------------------------------------------------------
+  function showAuthMessage(message, ok) {
+    var msg = el("authMessage");
+    msg.textContent = message;
+    msg.className = "mt-3 text-xs " + (ok ? "text-emerald-600" : "text-rose-600");
+    msg.classList.remove("hidden");
+  }
+
+  function clearAuthMessage() {
+    var msg = el("authMessage");
+    msg.textContent = "";
+    msg.classList.add("hidden");
+  }
+
+  function switchAuthTab(tab) {
+    var signinTab = el("tabSignin");
+    var registerTab = el("tabRegister");
+    var signinForm = el("signinForm");
+    var registerForm = el("registerForm");
+    if (tab === "register") {
+      signinTab.className = "flex-1 rounded-md px-3 py-2 text-slate-500 transition";
+      registerTab.className = "flex-1 rounded-md bg-white px-3 py-2 text-slate-900 shadow-sm transition";
+      signinForm.classList.add("hidden");
+      registerForm.classList.remove("hidden");
+    } else {
+      signinTab.className = "flex-1 rounded-md bg-white px-3 py-2 text-slate-900 shadow-sm transition";
+      registerTab.className = "flex-1 rounded-md px-3 py-2 text-slate-500 transition";
+      signinForm.classList.remove("hidden");
+      registerForm.classList.add("hidden");
+    }
+    clearAuthMessage();
+  }
+
+  function showAuthScreen() {
+    el("authScreen").classList.remove("hidden");
+    el("appScreen").classList.add("hidden");
+    // Reset forms.
+    el("signinForm").reset();
+    el("registerForm").reset();
+    switchAuthTab("signin");
+  }
+
+  function showAppScreen(username) {
+    STORAGE_KEY = Auth.transactionsKey(username);
+    el("authScreen").classList.add("hidden");
+    el("appScreen").classList.remove("hidden");
+    // Header user info.
+    el("headerUsername").textContent = username;
+    el("headerAvatar").textContent = (username || "?").charAt(0).toUpperCase();
+    // (Re)load this user's transactions and re-render the dashboard.
     load();
     render();
+  }
+
+  async function handleSignin(e) {
+    e.preventDefault();
+    clearAuthMessage();
+    var username = el("signinUsername").value;
+    var password = el("signinPassword").value;
+    var result = await Auth.login(username, password);
+    if (!result.ok) {
+      showAuthMessage(result.error, false);
+      return;
+    }
+    showAppScreen(result.user.username);
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    clearAuthMessage();
+    var username = el("registerUsername").value;
+    var password = el("registerPassword").value;
+    var confirm = el("registerConfirm").value;
+    if (password !== confirm) {
+      showAuthMessage("Passwords do not match.", false);
+      return;
+    }
+    var result = await Auth.register(username, password);
+    if (!result.ok) {
+      showAuthMessage(result.error, false);
+      return;
+    }
+    showAppScreen(result.user.username);
+  }
+
+  function handleSignout() {
+    Auth.logout();
+    showAuthScreen();
+  }
+
+  function bindAuthEvents() {
+    el("tabSignin").addEventListener("click", function () { switchAuthTab("signin"); });
+    el("tabRegister").addEventListener("click", function () { switchAuthTab("register"); });
+    el("signinForm").addEventListener("submit", handleSignin);
+    el("registerForm").addEventListener("submit", handleRegister);
+    el("signoutBtn").addEventListener("click", handleSignout);
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    bindAuthEvents();
+    populateCategorySelect();
+    bindEvents();
+    var current = Auth.getCurrentUser();
+    if (current) {
+      showAppScreen(current.username);
+    } else {
+      showAuthScreen();
+    }
   });
 })();

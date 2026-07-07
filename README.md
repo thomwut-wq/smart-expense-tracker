@@ -2,12 +2,16 @@
 
 A modern, self-contained single-page web app for tracking income and expenses.
 Type transactions in plain English, see a live dashboard, and keep everything in
-your browser — no account, no backend, no data leaving your device.
+your browser — no backend, no data leaving your device.
 
 ![Smart Expense Tracker](screenshot.png)
 
 ## Features
 
+- **User accounts** — sign in or create an account right on the home screen.
+  Each account keeps its own private set of transactions. Passwords are hashed
+  with a per-user salt (SHA-256 via the Web Crypto API) and never stored in
+  plaintext. Sign out from the header at any time.
 - **Dashboard** — Total Income, Total Expenses, and Balance at a glance.
 - **Category breakdown** — animated progress bars showing where your money goes
   (Food, Travel, Bills, Shopping, Entertainment, Health, Other).
@@ -22,10 +26,17 @@ your browser — no account, no backend, no data leaving your device.
 - **LocalStorage persistence** — data survives refreshes and restarts.
 - **Responsive** — works on mobile, tablet, and desktop.
 
+> **Security note:** accounts are stored locally in the browser. This is enough
+> to keep transactions separated per user and to block casual snooping, but it
+> is not a substitute for a real backend — anyone with full access to the
+> browser can read the stored data. For a production app, move authentication
+> and storage to a server.
+
 ## Tech
 
 - HTML + [Tailwind CSS](https://tailwindcss.com/) (via CDN)
 - Vanilla JavaScript (no build step, no framework)
+- Web Crypto API for password hashing
 - Optional zero-dependency Node static server for local serving
 
 ## Run it
@@ -56,8 +67,9 @@ npm test         # runs the Node built-in test runner against parser.js
 ## Project structure
 
 ```
-index.html      # markup + Tailwind
-app.js          # UI logic, rendering, LocalStorage
+index.html      # markup + Tailwind (auth screen + dashboard)
+app.js          # UI logic, rendering, auth screen switching
+auth.js         # user accounts: register/login/logout, password hashing
 parser.js       # natural-language parser (shared, testable)
 parser.test.js  # parser unit tests
 server.js       # optional static file server (zero deps)

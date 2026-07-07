@@ -27,14 +27,98 @@
 </head>
 <body class="h-full bg-slate-100 text-slate-800 antialiased">
   <div class="min-h-full">
+    <!-- Auth screen (login / register) -->
+    <section id="authScreen" class="flex min-h-screen items-center justify-center px-4 py-10">
+      <div class="w-full max-w-md fade-in">
+        <div class="mb-6 flex flex-col items-center gap-2 text-center">
+          <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-600 text-3xl text-white shadow-lg">💸</div>
+          <h1 class="text-2xl font-bold text-slate-900">Smart Expense Tracker</h1>
+          <p class="text-sm text-slate-500">Type naturally &mdash; we'll do the bookkeeping.</p>
+        </div>
+
+        <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+          <!-- Tabs -->
+          <div class="mb-5 flex rounded-lg bg-slate-100 p-1 text-sm font-medium">
+            <button id="tabSignin" type="button"
+              class="flex-1 rounded-md bg-white px-3 py-2 text-slate-900 shadow-sm transition">Sign in</button>
+            <button id="tabRegister" type="button"
+              class="flex-1 rounded-md px-3 py-2 text-slate-500 transition">Create account</button>
+          </div>
+
+          <!-- Sign in form -->
+          <form id="signinForm" class="space-y-3">
+            <label class="block">
+              <span class="text-xs font-medium text-slate-500">Username</span>
+              <input id="signinUsername" type="text" autocomplete="username" required
+                class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-slate-500">Password</span>
+              <input id="signinPassword" type="password" autocomplete="current-password" required
+                class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </label>
+            <button type="submit"
+              class="w-full rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 active:scale-95">
+              Sign in
+            </button>
+          </form>
+
+          <!-- Register form -->
+          <form id="registerForm" class="hidden space-y-3">
+            <label class="block">
+              <span class="text-xs font-medium text-slate-500">Username</span>
+              <input id="registerUsername" type="text" autocomplete="username" required
+                class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-slate-500">Password</span>
+              <input id="registerPassword" type="password" autocomplete="new-password" required
+                class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-medium text-slate-500">Confirm password</span>
+              <input id="registerConfirm" type="password" autocomplete="new-password" required
+                class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </label>
+            <button type="submit"
+              class="w-full rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 active:scale-95">
+              Create account
+            </button>
+          </form>
+
+          <p id="authMessage" class="mt-3 hidden text-xs"></p>
+        </div>
+
+        <p class="mt-4 text-center text-xs text-slate-400">
+          Accounts are stored locally in your browser. Each account keeps its own transactions.
+        </p>
+      </div>
+    </section>
+
+    <!-- App (hidden until signed in) -->
+    <div id="appScreen" class="hidden">
     <!-- Header -->
     <header class="bg-gradient-to-r from-brand-600 to-indigo-500 text-white shadow-lg">
       <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-        <div class="flex items-center gap-3">
-          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 text-2xl">💸</div>
-          <div>
-            <h1 class="text-xl font-bold sm:text-2xl">Smart Expense Tracker</h1>
-            <p class="text-sm text-white/80">Type naturally &mdash; we'll do the bookkeeping.</p>
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 text-2xl">💸</div>
+            <div>
+              <h1 class="text-xl font-bold sm:text-2xl">Smart Expense Tracker</h1>
+              <p class="text-sm text-white/80">Type naturally &mdash; we'll do the bookkeeping.</p>
+            </div>
+          </div>
+          <!-- User menu -->
+          <div class="flex items-center gap-3">
+            <div class="hidden text-right sm:block">
+              <p class="text-xs text-white/70">Signed in as</p>
+              <p id="headerUsername" class="text-sm font-semibold"></p>
+            </div>
+            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-sm font-bold uppercase" id="headerAvatar">?</div>
+            <button id="signoutBtn"
+              class="rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/25 active:scale-95">
+              Sign out
+            </button>
           </div>
         </div>
       </div>
@@ -168,9 +252,11 @@
         Data is stored locally in your browser (LocalStorage). Nothing leaves your device.
       </footer>
     </main>
+    </div><!-- /#appScreen -->
   </div>
 
   <script src="parser.js"></script>
+  <script src="auth.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
