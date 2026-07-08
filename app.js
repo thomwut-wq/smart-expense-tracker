@@ -3,11 +3,18 @@
   "use strict";
 
   var Auth = window.ExpenseAuth;
+  var I18n = window.I18n;
+  var t = I18n.t;
+  var Theme = window.Theme;
+  var currentTab = "dashboard";
   var STORAGE_KEY = "smart-expense-tracker:transactions"; // overwritten per user
-  var CATEGORIES = window.ExpenseParser.CATEGORIES;
+  var BUDGETS_KEY = "smart-expense-tracker:budgets"; // overwritten per user
+  var CATEGORIES_KEY = "smart-expense-tracker:categories"; // overwritten per user
+  var Parser = window.ExpenseParser;
+  var CATEGORIES = Parser.CATEGORIES;
 
-  // Colors used for category bars (Tailwind-ish hex values).
-  var CATEGORY_COLORS = {
+  // Default colors used for category bars (Tailwind-ish hex values).
+  var DEFAULT_CATEGORY_COLORS = {
     Food: "#f97316",
     Travel: "#0ea5e9",
     Bills: "#ef4444",
@@ -17,8 +24,17 @@
     Income: "#22c55e",
     Other: "#64748b"
   };
+  // Active colors map (merged with user-defined colors at runtime).
+  var CATEGORY_COLORS = JSON.parse(JSON.stringify(DEFAULT_CATEGORY_COLORS));
 
-  var state = { transactions: [] };
+  // Custom categories: { name: { color, keywords: [..] } }
+  var customCategories = {};
+
+  var state = { transactions: [], budgets: {} };
+  // Report state: 'week' | 'month', offset 0 = current period, -1 = previous, …
+  var report = { period: "month", offset: 0 };
+  // Table filter state.
+  var filters = { search: "", type: "", category: "", from: "", to: "" };
 
   // ---- Persistence -------------------------------------------------------
   function load() {
@@ -38,6 +54,114 @@
       /* storage full or unavailable — ignore */
     }
   }
+
+  // ---- Budget persistence ------------------------------------------------
+  function loadBudgets() {
+    try {
+      var raw = localStorage.getItem(BUDGETS_KEY);
+      state.budgets = raw ? JSON.parse(raw) : {};
+      if (!state.budgets || typeof state.budgets !== "object") state.budgets = {};
+    } catch (e) {
+      state.budgets = {};
+    }
+  }
+
+  function saveBudgets() {
+    try {
+      localStorage.setItem(BUDGETS_KEY, JSON.stringify(state.budgets));
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  // ---- Custom categories -------------------------------------------------
+  function loadCustomCategories() {
+    try {
+      var raw = localStorage.getItem(CATEGORIES_KEY);
+      customCategories = raw ? JSON.parse(raw) : {};
+      if (!customCategories || typeof customCategories !== "object") customCategories = {};
+    } catch (e) {
+      customCategories = {};
+    }
+    applyCustomCategories();
+  }
+
+  function saveCustomCategories() {
+    try {
+      localStorage.setItem(CATEGORIES_KEY, JSON.stringify(customCategories));
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  // Merge custom colors + keywords into the active maps and the parser.
+  function applyCustomCategories() {
+    // Reset to defaults, then overlay custom.
+    CATEGORY_COLORS = JSON.parse(JSON.stringify(DEFAULT_CATEGORY_COLORS));
+    var keywordMap = JSON.parse(JSON.stringify(Parser.CATEGORIES.reduce(function (acc, c) {
+      if (c !== "Other") acc[c] = [];
+      return acc;
+    }, {})));
+    // We need the default keywords — read them from the parser's defaults by
+    // parsing a known phrase per category is unreliable, so we keep a copy of
+    // the default keyword map here as well.
+    Object.keys(DEFAULT_KEYWORDS).forEach(function (cat) {
+      keywordMap[cat] = DEFAULT_KEYWORDS[cat].slice();
+    });
+    // Overlay custom categories.
+    Object.keys(customCategories).forEach(function (cat) {
+      var entry = customCategories[cat] || {};
+      if (entry.color) CATEGORY_COLORS[cat] = entry.color;
+      keywordMap[cat] = Array.isArray(entry.keywords) ? entry.keywords.slice() : [];
+    });
+    // Update the parser with the merged keyword map.
+    Parser.setCategoryKeywords(keywordMap);
+    // Update the CATEGORIES list used by selects.
+    CATEGORIES = Parser.getCategories();
+  }
+
+  // Default keywords mirrored from parser.js (so we can merge custom + defaults).
+  // Kept in sync manually with parser.js DEFAULT_CATEGORY_KEYWORDS.
+  var DEFAULT_KEYWORDS = {
+    Food: ["food", "lunch", "dinner", "breakfast", "brunch", "snack", "snacks",
+      "coffee", "tea", "restaurant", "cafe", "groceries", "grocery", "meal",
+      "drinks", "drink", "pizza", "burger", "eat", "eating", "ate",
+      "ข้าว", "กิน", "อาหาร", "เที่ยง", "เย็น", "เช้า", "ขนม", "กาแฟ",
+      "ชา", "ร้านอาหาร", "ของกิน", "เครื่องดื่ม", "ดื่ม",
+      "ส้มตำ", "ก๋วยเตี๋ยว", "ผัดไทย", "หมูกระทะ", "ชาบู", "บุฟเฟ่ต์"],
+    Travel: ["travel", "trip", "taxi", "grab", "uber", "bus", "train", "flight",
+      "flights", "fuel", "gas", "petrol", "parking", "transport", "transit",
+      "hotel", "airbnb", "ticket", "tickets", "metro", "bts", "mrt",
+      "เดินทาง", "ท่องเที่ยว", "แท็กซี่", "รถเมล์", "รถไฟ", "เครื่องบิน",
+      "น้ำมัน", "จอดรถ", "โรงแรม", "ตั๋ว", "มอเตอร์ไซค์", "รถ", "บิทีเอส", "เอ็มอาร์ที"],
+    Bills: ["bill", "bills", "rent", "electricity", "electric", "water", "internet",
+      "wifi", "phone", "mobile", "utilities", "utility", "subscription",
+      "insurance", "loan", "mortgage", "tax", "taxes",
+      "บิล", "ค่าเช่า", "เช่า", "ค่าไฟ", "ไฟ", "ค่าน้ำ", "น้ำ", "ค่าเน็ต",
+      "อินเทอร์เน็ต", "โทรศัพท์", "ค่าโทร", "สมัครสมาชิก", "ประกัน", "กู้",
+      "ภาษี", "ผ่อน", "ค่าบริการ"],
+    Shopping: ["shopping", "clothes", "clothing", "shoes", "shirt", "dress", "amazon",
+      "lazada", "shopee", "gadget", "gadgets", "electronics", "laptop",
+      "phone case", "gift", "gifts",
+      "ช้อป", "ช้อปปิ้ง", "เสื้อผ้า", "เสื้อ", "กางเกง", "รองเท้า", "ชุด",
+      "ของใช้", "ของ", "แกดเจ็ต", "อิเล็กทรอนิกส์", "แล็ปท็อป", "โน้ตบุ๊ก",
+      "ของขวัญ", "ลาซาด้า", "ช้อปปี้"],
+    Entertainment: ["movie", "movies", "cinema", "netflix", "spotify", "game", "games",
+      "gaming", "concert", "party", "entertainment", "bar", "club",
+      "หนัง", "ภาพยนตร์", "โรงหนัง", "เกม", "เล่นเกม", "คอนเสิร์ต",
+      "ปาร์ตี้", "บาร์", "คลับ", "เครื่องเล่น", "สิ่งบันเทิง"],
+    Health: ["health", "doctor", "hospital", "clinic", "medicine", "pharmacy",
+      "gym", "fitness", "dentist", "medical",
+      "สุขภาพ", "หมอ", "โรงพยาบาล", "คลินิก", "ยา", "ร้านขายยา",
+      "ฟิตเนส", "ยิม", "จิตแพทย์", "ทันตแพทย์", "ฟัน", "เช็คอัป"],
+    Income: ["salary", "freelance", "freelancing", "bonus", "refund", "refunded",
+      "income", "paycheck", "dividend", "dividends", "interest", "sold",
+      "sale", "wage", "wages", "commission", "tip", "tips", "gift",
+      "ot", "overtime", "oncall", "on-call", "on call",
+      "เงินเดือน", "เงิน", "รายได้", "โบนัส", "คอมมิชชั่น", "ดิวิเดนด์",
+      "เงินปันผล", "เฟรแลนซ์", "ขาย", "รับ", "ได้รับ", "โอที",
+      "ออนคอล", "ทิป", "เครดิต", "เงินคืน"]
+  };
 
   // ---- Helpers -----------------------------------------------------------
   function formatMoney(n) {
@@ -86,8 +210,713 @@
   // ---- Rendering ---------------------------------------------------------
   function render() {
     renderSummary();
+    renderTrendChart();
     renderChart();
+    renderReport();
+    renderBudgets();
     renderTable();
+  }
+
+  // ---- Trend line chart --------------------------------------------------
+  function renderTrendChart() {
+    var container = el("trendChart");
+    if (state.transactions.length === 0) {
+      container.innerHTML = '<p class="text-sm text-slate-400">' + t("noTransactionsYet") + '</p>';
+      return;
+    }
+
+    // Bucket transactions by day (YYYY-MM-DD).
+    var byDay = {};
+    state.transactions.forEach(function (t) {
+      var d = new Date(t.date);
+      if (isNaN(d.getTime())) return;
+      var key = d.getFullYear() + "-" +
+        String(d.getMonth() + 1).padStart(2, "0") + "-" +
+        String(d.getDate()).padStart(2, "0");
+      if (!byDay[key]) byDay[key] = { income: 0, expense: 0 };
+      if (t.type === "income") byDay[key].income += t.amount;
+      else byDay[key].expense += t.amount;
+    });
+
+    var days = Object.keys(byDay).sort();
+    if (days.length === 0) {
+      container.innerHTML = '<p class="text-sm text-slate-400">' + t("noTransactionsYet") + '</p>';
+      return;
+    }
+
+    // Layout.
+    var W = 640, H = 220;
+    var padL = 56, padR = 16, padT = 12, padB = 28;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+
+    var maxVal = 0;
+    days.forEach(function (k) {
+      maxVal = Math.max(maxVal, byDay[k].income, byDay[k].expense);
+    });
+    if (maxVal <= 0) maxVal = 1;
+    // Round the y-axis up to a nice number.
+    var niceMax = niceCeil(maxVal);
+
+    var n = days.length;
+    function xFor(i) {
+      if (n === 1) return padL + plotW / 2;
+      return padL + (plotW * i) / (n - 1);
+    }
+    function yFor(v) {
+      return padT + plotH - (plotH * v) / niceMax;
+    }
+
+    function buildLine(field) {
+      var pts = days.map(function (k, i) {
+        return xFor(i) + "," + yFor(byDay[k][field]);
+      });
+      return pts.join(" ");
+    }
+
+    // Y gridlines (4 ticks: 0, 1/3, 2/3, max).
+    var gridLines = "";
+    var yTicks = [0, niceMax / 3, (2 * niceMax) / 3, niceMax];
+    yTicks.forEach(function (v) {
+      var y = yFor(v);
+      gridLines += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' +
+        (W - padR) + '" y2="' + y.toFixed(1) +
+        '" stroke="#e2e8f0" stroke-width="1" />';
+      gridLines += '<text x="' + (padL - 8) + '" y="' + (y + 3).toFixed(1) +
+        '" text-anchor="end" font-size="10" fill="#94a3b8">' +
+        formatMoney(v) + '</text>';
+    });
+
+    // X labels — thin out when there are many days.
+    var xLabels = "";
+    var step = Math.max(1, Math.ceil(n / 6));
+    days.forEach(function (k, i) {
+      if (i % step !== 0 && i !== n - 1) return;
+      var x = xFor(i);
+      var label = formatShortDate(k);
+      xLabels += '<text x="' + x.toFixed(1) + '" y="' + (H - 8) +
+        '" text-anchor="middle" font-size="10" fill="#94a3b8">' +
+        escapeHtml(label) + '</text>';
+    });
+
+    // For a single day, draw dots instead of a flat line so it's visible.
+    var incomeSeries, expenseSeries;
+    if (n === 1) {
+      var cx = xFor(0);
+      incomeSeries = '<circle cx="' + cx + '" cy="' + yFor(byDay[days[0]].income) +
+        '" r="4" fill="#10b981" />';
+      expenseSeries = '<circle cx="' + cx + '" cy="' + yFor(byDay[days[0]].expense) +
+        '" r="4" fill="#f43f5e" />';
+    } else {
+      incomeSeries = '<polyline points="' + buildLine("income") +
+        '" fill="none" stroke="#10b981" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />';
+      expenseSeries = '<polyline points="' + buildLine("expense") +
+        '" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />';
+    }
+
+    container.innerHTML =
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-full h-auto fade-in" preserveAspectRatio="xMidYMid meet">' +
+        gridLines +
+        xLabels +
+        expenseSeries +
+        incomeSeries +
+      '</svg>';
+  }
+
+  function niceCeil(v) {
+    if (v <= 0) return 1;
+    var pow = Math.pow(10, Math.floor(Math.log10(v)));
+    var n = v / pow;
+    var nice;
+    if (n <= 1) nice = 1;
+    else if (n <= 2) nice = 2;
+    else if (n <= 5) nice = 5;
+    else nice = 10;
+    return nice * pow;
+  }
+
+  function formatShortDate(yyyymmdd) {
+    var parts = yyyymmdd.split("-");
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return d.toLocaleDateString(undefined, { day: "2-digit", month: "short" });
+  }
+
+  // ---- Reports / period summary ------------------------------------------
+  // Returns { start, end, prevStart, prevEnd, label } as local-time Dates.
+  // offset 0 = current period, -1 = previous, +1 = next, …
+  function getPeriodRange(period, offset) {
+    var now = new Date();
+    var year = now.getFullYear();
+    var month = now.getMonth();
+    var start, end, prevStart, prevEnd, label;
+
+    if (period === "week") {
+      // Week starts on Monday.
+      var day = now.getDay(); // 0=Sun … 6=Sat
+      var diffToMon = (day + 6) % 7;
+      var thisMon = new Date(year, month, now.getDate() - diffToMon);
+      start = new Date(thisMon);
+      start.setDate(start.getDate() + offset * 7);
+      end = new Date(start);
+      end.setDate(end.getDate() + 6);
+      prevStart = new Date(start);
+      prevStart.setDate(prevStart.getDate() - 7);
+      prevEnd = new Date(start);
+      prevEnd.setDate(prevEnd.getDate() - 1);
+      var fmt = function (d) {
+        return d.toLocaleDateString(undefined, { day: "2-digit", month: "short" });
+      };
+      label = fmt(start) + " – " + fmt(end);
+    } else {
+      // Month.
+      start = new Date(year, month + offset, 1);
+      end = new Date(year, month + offset + 1, 0);
+      prevStart = new Date(year, month + offset - 1, 1);
+      prevEnd = new Date(year, month + offset, 0);
+      label = start.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    }
+
+    // Normalize to start-of-day / end-of-day for comparisons.
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
+    prevStart.setHours(0, 0, 0, 0);
+    prevEnd.setHours(23, 59, 59, 999);
+    return { start: start, end: end, prevStart: prevStart, prevEnd: prevEnd, label: label };
+  }
+
+  function inRange(iso, from, to) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return false;
+    return d >= from && d <= to;
+  }
+
+  function sumPeriod(from, to) {
+    var income = 0, expense = 0;
+    state.transactions.forEach(function (t) {
+      if (!inRange(t.date, from, to)) return;
+      if (t.type === "income") income += t.amount;
+      else expense += t.amount;
+    });
+    return { income: income, expense: expense, balance: income - expense };
+  }
+
+  function deltaPercent(curr, prev) {
+    if (prev === 0) return null; // can't compute
+    return ((curr - prev) / Math.abs(prev)) * 100;
+  }
+
+  function renderDelta(elId, curr, prev, positiveIsGood) {
+    var deltaEl = el(elId);
+    var pct = deltaPercent(curr, prev);
+    if (pct === null || pct === 0) {
+      deltaEl.classList.add("hidden");
+      return;
+    }
+    var up = pct > 0;
+    // positiveIsGood: true → up is green; false → up is red.
+    var color = (up === positiveIsGood) ? "text-emerald-600" : "text-rose-600";
+    var arrow = up ? "▲" : "▼";
+    deltaEl.textContent = arrow + " " + Math.abs(pct).toFixed(1) + "% " + t("vsPrev");
+    deltaEl.className = "text-xs font-bold " + color;
+    deltaEl.classList.remove("hidden");
+  }
+
+  function renderReport() {
+    var range = getPeriodRange(report.period, report.offset);
+    el("reportRange").textContent = range.label;
+
+    // Active tab styling.
+    var weekTab = el("reportTabWeek");
+    var monthTab = el("reportTabMonth");
+    if (report.period === "week") {
+      weekTab.className = "rounded-xl bg-white px-4 py-2 text-slate-900 shadow-soft transition";
+      monthTab.className = "rounded-xl px-4 py-2 text-slate-400 transition";
+    } else {
+      weekTab.className = "rounded-xl px-4 py-2 text-slate-400 transition";
+      monthTab.className = "rounded-xl bg-white px-4 py-2 text-slate-900 shadow-soft transition";
+    }
+
+    var cur = sumPeriod(range.start, range.end);
+    var prev = sumPeriod(range.prevStart, range.prevEnd);
+
+    el("reportIncome").textContent = formatMoney(cur.income);
+    el("reportExpense").textContent = formatMoney(cur.expense);
+    var balEl = el("reportBalance");
+    balEl.textContent = formatMoney(cur.balance);
+    balEl.className = "mt-2 text-2xl font-extrabold " +
+      (cur.balance < 0 ? "text-rose-600" : "text-slate-900");
+
+    // Deltas: income up = good, expense up = bad, balance up = good.
+    renderDelta("reportIncomeDelta", cur.income, prev.income, true);
+    renderDelta("reportExpenseDelta", cur.expense, prev.expense, false);
+    renderDelta("reportBalanceDelta", cur.balance, prev.balance, true);
+
+    // Top categories in period (expenses only).
+    var catTotals = {};
+    var grand = 0;
+    state.transactions.forEach(function (t) {
+      if (t.type !== "expense") return;
+      if (!inRange(t.date, range.start, range.end)) return;
+      catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+      grand += t.amount;
+    });
+    var cats = Object.keys(catTotals).sort(function (a, b) {
+      return catTotals[b] - catTotals[a];
+    });
+    var topContainer = el("reportTopCategories");
+    if (cats.length === 0 || grand === 0) {
+      topContainer.innerHTML = '<p class="text-sm text-slate-400">' + t("noExpensesPeriod") + '</p>';
+      return;
+    }
+    topContainer.innerHTML = cats.slice(0, 5).map(function (cat) {
+      var amt = catTotals[cat];
+      var pct = Math.round((amt / grand) * 100);
+      var color = CATEGORY_COLORS[cat] || "#8b5cf6";
+      return (
+        '<div class="flex items-center gap-3">' +
+          '<span class="inline-block h-3 w-3 shrink-0 rounded-full ring-2 ring-white shadow-sm" style="background:' + color + '"></span>' +
+          '<span class="w-24 shrink-0 text-sm font-semibold text-slate-700">' + escapeHtml(cat) + '</span>' +
+          '<div class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">' +
+            '<div class="h-full rounded-full transition-all duration-500" style="width:' + pct + '%;background:' + color + '"></div>' +
+          '</div>' +
+          '<span class="w-28 shrink-0 text-right text-sm font-medium text-slate-500">' + formatMoney(amt) + ' (' + pct + '%)</span>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  // ---- Export / Import --------------------------------------------------
+  function downloadFile(filename, content, mime) {
+    var blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+  }
+
+  function timestamp() {
+    var d = new Date();
+    var pad = function (n) { return String(n).padStart(2, "0"); };
+    return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" +
+      pad(d.getHours()) + pad(d.getMinutes());
+  }
+
+  function exportJSON() {
+    if (state.transactions.length === 0) {
+      window.alert(t("noTransactionsExport"));
+      return;
+    }
+    var payload = {
+      app: "smart-expense-tracker",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      count: state.transactions.length,
+      transactions: state.transactions
+    };
+    downloadFile("transactions-" + timestamp() + ".json",
+      JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+  }
+
+  function csvEscape(value) {
+    var s = String(value == null ? "" : value);
+    if (/[",\n\r]/.test(s)) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  function exportCSV() {
+    if (state.transactions.length === 0) {
+      window.alert(t("noTransactionsExport"));
+      return;
+    }
+    var header = ["id", "date", "type", "amount", "category", "description"];
+    var rows = [header.join(",")];
+    state.transactions.forEach(function (t) {
+      rows.push([
+        csvEscape(t.id),
+        csvEscape(t.date),
+        csvEscape(t.type),
+        csvEscape(t.amount),
+        csvEscape(t.category),
+        csvEscape(t.description)
+      ].join(","));
+    });
+    downloadFile("transactions-" + timestamp() + ".csv",
+      rows.join("\n"), "text/csv;charset=utf-8");
+  }
+
+  // Naive CSV parser that handles quoted fields, doubled quotes, and CRLF.
+  function parseCSV(text) {
+    var rows = [];
+    var row = [];
+    var field = "";
+    var inQuotes = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else { inQuotes = false; }
+        } else {
+          field += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(field); field = "";
+        } else if (ch === "\n") {
+          row.push(field); rows.push(row); row = []; field = "";
+        } else if (ch === "\r") {
+          // ignore — handled by \n
+        } else {
+          field += ch;
+        }
+      }
+    }
+    if (field !== "" || row.length > 0) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function normalizeTx(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var type = String(raw.type || "expense").toLowerCase();
+    if (type !== "income" && type !== "expense") type = "expense";
+    var amount = Math.abs(Number(raw.amount)) || 0;
+    return {
+      id: String(raw.id || uid()),
+      type: type,
+      amount: amount,
+      category: raw.category || "Other",
+      description: raw.description || "",
+      date: raw.date || new Date().toISOString()
+    };
+  }
+
+  function importFromJSON(text, mode) {
+    var data;
+    try { data = JSON.parse(text); } catch (e) {
+      return { ok: false, error: "Invalid JSON file." };
+    }
+    var list = Array.isArray(data) ? data : data.transactions;
+    if (!Array.isArray(list)) {
+      return { ok: false, error: "No transactions array found in JSON." };
+    }
+    var incoming = list.map(normalizeTx).filter(Boolean);
+    return applyImport(incoming, mode);
+  }
+
+  function importFromCSV(text, mode) {
+    var rows = parseCSV(text);
+    if (rows.length < 2) {
+      return { ok: false, error: "CSV file has no data rows." };
+    }
+    var header = rows[0].map(function (h) { return h.trim().toLowerCase(); });
+    var idx = {};
+    ["id", "date", "type", "amount", "category", "description"].forEach(function (k) {
+      idx[k] = header.indexOf(k);
+    });
+    var incoming = [];
+    for (var r = 1; r < rows.length; r++) {
+      var cells = rows[r];
+      if (cells.length === 1 && cells[0] === "") continue; // skip blank
+      incoming.push(normalizeTx({
+        id: idx.id >= 0 ? cells[idx.id] : "",
+        date: idx.date >= 0 ? cells[idx.date] : "",
+        type: idx.type >= 0 ? cells[idx.type] : "expense",
+        amount: idx.amount >= 0 ? cells[idx.amount] : 0,
+        category: idx.category >= 0 ? cells[idx.category] : "Other",
+        description: idx.description >= 0 ? cells[idx.description] : ""
+      }));
+    }
+    return applyImport(incoming, mode);
+  }
+
+  function applyImport(incoming, mode) {
+    if (incoming.length === 0) {
+      return { ok: false, error: "No valid transactions found in the file." };
+    }
+    if (mode === "replace") {
+      state.transactions = incoming;
+    } else {
+      // Merge: dedupe by id, then prepend new ones.
+      var existingIds = {};
+      state.transactions.forEach(function (t) { existingIds[t.id] = true; });
+      var fresh = incoming.filter(function (t) { return !existingIds[t.id]; });
+      state.transactions = fresh.concat(state.transactions);
+    }
+    save();
+    render();
+    return { ok: true, count: incoming.length };
+  }
+
+  function showImportHint(message, ok) {
+    var hint = el("importHint");
+    hint.textContent = message;
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
+    hint.classList.remove("hidden");
+  }
+
+  function handleImportFile(e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var mode = el("importMode").value;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = String(reader.result || "");
+      var name = file.name.toLowerCase();
+      var result;
+      if (name.endsWith(".json")) {
+        result = importFromJSON(text, mode);
+      } else if (name.endsWith(".csv")) {
+        result = importFromCSV(text, mode);
+      } else {
+        // Try to autodetect.
+        result = text.trim().charAt(0) === "{" || text.trim().charAt(0) === "["
+          ? importFromJSON(text, mode)
+          : importFromCSV(text, mode);
+      }
+      if (!result.ok) {
+        showImportHint(result.error, false);
+      } else {
+        showImportHint(t("importSuccess", { count: result.count, mode: mode }), true);
+      }
+    };
+    reader.onerror = function () {
+      showImportHint("Could not read the file.", false);
+    };
+    reader.readAsText(file);
+    // Reset input so the same file can be chosen again later.
+    e.target.value = "";
+  }
+
+  // ---- Budgets ----------------------------------------------------------
+  // Spend for the current calendar month, per expense category.
+  function currentMonthSpendByCategory() {
+    var now = new Date();
+    var start = new Date(now.getFullYear(), now.getMonth(), 1);
+    start.setHours(0, 0, 0, 0);
+    var end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    end.setHours(23, 59, 59, 999);
+    var totals = {};
+    state.transactions.forEach(function (t) {
+      if (t.type !== "expense") return;
+      var d = new Date(t.date);
+      if (isNaN(d.getTime()) || d < start || d > end) return;
+      totals[t.category] = (totals[t.category] || 0) + t.amount;
+    });
+    return totals;
+  }
+
+  function renderBudgets() {
+    var container = el("budgetList");
+    var cats = Object.keys(state.budgets);
+    if (cats.length === 0) {
+      container.innerHTML =
+        '<p class="text-sm text-slate-400">' + t("noBudgets") + '</p>';
+      return;
+    }
+    var spend = currentMonthSpendByCategory();
+    container.innerHTML = cats.sort().map(function (cat) {
+      var limit = Number(state.budgets[cat]) || 0;
+      var spent = spend[cat] || 0;
+      var pct = limit > 0 ? (spent / limit) * 100 : 0;
+      var barPct = Math.min(pct, 100);
+      var color, statusText, statusClass;
+      if (pct >= 100) {
+        color = "#ef4444"; // red
+        statusText = t("overBudget");
+        statusClass = "text-rose-600";
+      } else if (pct >= 80) {
+        color = "#f59e0b"; // amber
+        statusText = t("nearLimit");
+        statusClass = "text-amber-600";
+      } else {
+        color = "#10b981"; // green
+        statusText = t("onTrack");
+        statusClass = "text-emerald-600";
+      }
+      var catColor = CATEGORY_COLORS[cat] || "#64748b";
+      return (
+        '<div class="fade-in rounded-2xl bg-gradient-to-br from-slate-50 to-slate-50/50 p-4 ring-1 ring-slate-100">' +
+          '<div class="flex items-center justify-between">' +
+            '<span class="flex items-center gap-2 text-sm font-bold text-slate-800">' +
+              '<span class="inline-block h-3 w-3 rounded-full ring-2 ring-white shadow-sm" style="background:' + catColor + '"></span>' +
+              escapeHtml(cat) +
+            '</span>' +
+            '<span class="rounded-full px-2.5 py-0.5 text-xs font-bold ' + statusClass + ' ' + (pct >= 100 ? 'bg-rose-50' : pct >= 80 ? 'bg-amber-50' : 'bg-emerald-50') + '">' + statusText + '</span>' +
+          '</div>' +
+          '<div class="mt-3 h-3 w-full overflow-hidden rounded-full bg-slate-100">' +
+            '<div class="h-full rounded-full transition-all duration-500" style="width:' + barPct + '%;background:' + color + '"></div>' +
+          '</div>' +
+          '<div class="mt-2 flex items-center justify-between text-xs text-slate-500">' +
+            '<span class="font-medium">' + t("spent") + ' ' + formatMoney(spent) + '</span>' +
+            '<span class="font-medium">' + t("limit") + ' ' + formatMoney(limit) + ' (' + pct.toFixed(0) + '%)</span>' +
+          '</div>' +
+          '<div class="mt-2.5 text-right">' +
+            '<button data-cat="' + escapeHtml(cat) + '" class="budget-del rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-500 transition hover:bg-rose-100">' + t("remove") + '</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    Array.prototype.forEach.call(container.querySelectorAll(".budget-del"), function (btn) {
+      btn.addEventListener("click", function () {
+        var cat = btn.getAttribute("data-cat");
+        delete state.budgets[cat];
+        saveBudgets();
+        renderBudgets();
+      });
+    });
+  }
+
+  function showBudgetHint(message, ok) {
+    var hint = el("budgetHint");
+    hint.textContent = message;
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
+    hint.classList.remove("hidden");
+  }
+
+  function handleBudgetSubmit(e) {
+    e.preventDefault();
+    var cat = el("budgetCategory").value;
+    var amount = parseFloat(el("budgetAmount").value);
+    if (!cat) {
+      showBudgetHint(t("budgetChooseCat"), false);
+      return;
+    }
+    if (isNaN(amount) || amount <= 0) {
+      showBudgetHint(t("budgetPositive"), false);
+      el("budgetAmount").focus();
+      return;
+    }
+    state.budgets[cat] = amount;
+    saveBudgets();
+    renderBudgets();
+    el("budgetForm").reset();
+    showBudgetHint(t("budgetSet", { cat: cat, amount: formatMoney(amount) }), true);
+  }
+
+  // ---- Custom categories UI ---------------------------------------------
+  var editingCategory = null; // name when editing, null when adding
+
+  function showCatHint(message, ok) {
+    var hint = el("catHint");
+    hint.textContent = message;
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
+    hint.classList.remove("hidden");
+  }
+
+  function renderCategoryList() {
+    var container = el("categoryList");
+    var names = Object.keys(customCategories).sort();
+    if (names.length === 0) {
+      container.innerHTML =
+        '<p class="text-sm text-slate-400">' + t("noCustomCategories") + '</p>';
+      return;
+    }
+    container.innerHTML = names.map(function (name) {
+      var entry = customCategories[name] || {};
+      var color = entry.color || CATEGORY_COLORS[name] || "#64748b";
+      var kws = Array.isArray(entry.keywords) ? entry.keywords.join(", ") : "";
+      return (
+        '<div class="flex items-center justify-between rounded-2xl bg-gradient-to-br from-slate-50 to-slate-50/50 p-3.5 ring-1 ring-slate-100">' +
+          '<div class="flex min-w-0 items-center gap-3">' +
+            '<span class="inline-block h-4 w-4 shrink-0 rounded-full ring-2 ring-white shadow-sm" style="background:' + color + '"></span>' +
+            '<div class="min-w-0">' +
+              '<p class="truncate text-sm font-bold text-slate-800">' + escapeHtml(name) + '</p>' +
+              '<p class="truncate text-xs text-slate-400">' + escapeHtml(kws || t("noKeywords")) + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex shrink-0 items-center gap-1.5">' +
+            '<button data-edit="' + escapeHtml(name) + '" class="cat-edit rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-bold text-violet-600 transition hover:bg-violet-100">' + t("edit") + '</button>' +
+            '<button data-del="' + escapeHtml(name) + '" class="cat-del rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-500 transition hover:bg-rose-100">' + t("delete") + '</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    Array.prototype.forEach.call(container.querySelectorAll(".cat-edit"), function (btn) {
+      btn.addEventListener("click", function () {
+        startEditCategory(btn.getAttribute("data-edit"));
+      });
+    });
+    Array.prototype.forEach.call(container.querySelectorAll(".cat-del"), function (btn) {
+      btn.addEventListener("click", function () {
+        var name = btn.getAttribute("data-del");
+        if (!window.confirm(t("confirmDeleteCat", { name: name }))) return;
+        delete customCategories[name];
+        saveCustomCategories();
+        applyCustomCategories();
+        refreshCategorySelects();
+        renderCategoryList();
+      });
+    });
+  }
+
+  function startEditCategory(name) {
+    var entry = customCategories[name] || {};
+    editingCategory = name;
+    el("catName").value = name;
+    el("catColor").value = entry.color || "#6366f1";
+    el("catKeywords").value = Array.isArray(entry.keywords) ? entry.keywords.join(", ") : "";
+    el("catSaveBtn").textContent = t("saveChanges");
+    el("catCancelBtn").classList.remove("hidden");
+    el("catName").focus();
+  }
+
+  function resetCategoryForm() {
+    editingCategory = null;
+    el("categoryForm").reset();
+    el("catColor").value = "#6366f1";
+    el("catSaveBtn").textContent = t("addCategory");
+    el("catCancelBtn").classList.add("hidden");
+    el("catHint").classList.add("hidden");
+  }
+
+  function handleCategorySubmit(e) {
+    e.preventDefault();
+    var name = el("catName").value.trim();
+    var color = el("catColor").value || "#6366f1";
+    var kwText = el("catKeywords").value.trim();
+    if (!name) {
+      showCatHint(t("catEnterName"), false);
+      return;
+    }
+    // Normalize name: title-case for consistency with built-ins.
+    var normName = name.charAt(0).toUpperCase() + name.slice(1);
+    var keywords = kwText
+      ? kwText.split(",").map(function (k) { return k.trim().toLowerCase(); }).filter(Boolean)
+      : [];
+
+    // When adding (not editing), prevent duplicates.
+    if (!editingCategory && customCategories[normName]) {
+      showCatHint(t("catExists"), false);
+      return;
+    }
+    // If editing and the name changed, move the entry.
+    if (editingCategory && editingCategory !== normName) {
+      delete customCategories[editingCategory];
+    }
+    customCategories[normName] = { color: color, keywords: keywords };
+    saveCustomCategories();
+    applyCustomCategories();
+    refreshCategorySelects();
+    renderCategoryList();
+    resetCategoryForm();
+    showCatHint(t("catSaved", { name: normName }), true);
+  }
+
+  // Refresh all <select> elements that list categories.
+  function refreshCategorySelects() {
+    populateCategorySelect();
+    populateFilterCategories();
+    renderBudgets();
   }
 
   function renderSummary() {
@@ -101,8 +930,8 @@
     el("totalExpense").textContent = formatMoney(expense);
     var balanceEl = el("balance");
     balanceEl.textContent = formatMoney(balance);
-    balanceEl.className = "mt-1 text-2xl font-bold " +
-      (balance < 0 ? "text-rose-600" : "text-slate-900");
+    balanceEl.className = "mt-3 text-3xl font-extrabold tracking-tight " +
+      (balance < 0 ? "text-rose-600" : "text-violet-600");
   }
 
   function renderChart() {
@@ -120,7 +949,7 @@
     });
 
     if (cats.length === 0 || grand === 0) {
-      container.innerHTML = '<p class="text-sm text-slate-400">No expenses yet.</p>';
+      container.innerHTML = '<p class="text-sm text-slate-400">' + t("noExpensesYet") + '</p>';
       return;
     }
 
@@ -130,12 +959,12 @@
       var color = CATEGORY_COLORS[cat] || "#64748b";
       return (
         '<div class="fade-in">' +
-          '<div class="mb-1 flex items-center justify-between text-sm">' +
-            '<span class="flex items-center gap-2 font-medium text-slate-700">' +
-              '<span class="inline-block h-2.5 w-2.5 rounded-full" style="background:' + color + '"></span>' +
+          '<div class="mb-1.5 flex items-center justify-between text-sm">' +
+            '<span class="flex items-center gap-2 font-semibold text-slate-700">' +
+              '<span class="inline-block h-3 w-3 rounded-full ring-2 ring-white shadow-sm" style="background:' + color + '"></span>' +
               cat +
             '</span>' +
-            '<span class="text-slate-500">' + formatMoney(amt) + ' (' + pct + '%)</span>' +
+            '<span class="font-medium text-slate-500">' + formatMoney(amt) + ' (' + pct + '%)</span>' +
           '</div>' +
           '<div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">' +
             '<div class="h-full rounded-full transition-all duration-500" style="width:' + pct + '%;background:' + color + '"></div>' +
@@ -145,38 +974,89 @@
     }).join("");
   }
 
+  // ---- Table filtering --------------------------------------------------
+  function applyFilters(list) {
+    var q = filters.search.trim().toLowerCase();
+    var from = filters.from ? new Date(filters.from + "T00:00:00") : null;
+    var to = filters.to ? new Date(filters.to + "T23:59:59") : null;
+    return list.filter(function (t) {
+      if (filters.type && t.type !== filters.type) return false;
+      if (filters.category && t.category !== filters.category) return false;
+      if (q) {
+        var desc = String(t.description || "").toLowerCase();
+        if (desc.indexOf(q) === -1) return false;
+      }
+      if (from || to) {
+        var d = new Date(t.date);
+        if (isNaN(d.getTime())) return false;
+        if (from && d < from) return false;
+        if (to && d > to) return false;
+      }
+      return true;
+    });
+  }
+
+  function filtersActive() {
+    return !!(filters.search || filters.type || filters.category || filters.from || filters.to);
+  }
+
   function renderTable() {
     var body = el("txBody");
     var empty = el("emptyState");
+    var noMatch = el("noMatchState");
     var clearBtn = el("clearAllBtn");
+    var countLabel = el("filterCount");
+    var resetBtn = el("filterReset");
 
     if (state.transactions.length === 0) {
       body.innerHTML = "";
       empty.classList.remove("hidden");
+      noMatch.classList.add("hidden");
       clearBtn.classList.add("hidden");
+      countLabel.textContent = "";
+      resetBtn.classList.add("hidden");
       return;
     }
     empty.classList.add("hidden");
     clearBtn.classList.remove("hidden");
 
-    body.innerHTML = state.transactions.map(function (t) {
+    var visible = applyFilters(state.transactions);
+    var total = state.transactions.length;
+
+    // Filter count + reset button.
+    if (filtersActive()) {
+      countLabel.textContent = t("showing", { shown: visible.length, total: total });
+      resetBtn.classList.remove("hidden");
+    } else {
+      countLabel.textContent = total + " " + t(total === 1 ? "transaction" : "transactions");
+      resetBtn.classList.add("hidden");
+    }
+
+    if (visible.length === 0) {
+      body.innerHTML = "";
+      noMatch.classList.remove("hidden");
+      return;
+    }
+    noMatch.classList.add("hidden");
+
+    body.innerHTML = visible.map(function (t) {
       var isIncome = t.type === "income";
       var sign = isIncome ? "+" : "-";
       var amtClass = isIncome ? "text-emerald-600" : "text-rose-600";
       var color = CATEGORY_COLORS[t.category] || "#64748b";
       return (
-        '<tr class="border-b border-slate-100 last:border-0 hover:bg-slate-50">' +
-          '<td class="whitespace-nowrap px-2 py-2.5 text-slate-500">' + formatDate(t.date) + '</td>' +
-          '<td class="px-2 py-2.5 text-slate-800">' + escapeHtml(t.description || "—") + '</td>' +
-          '<td class="px-2 py-2.5">' +
-            '<span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">' +
+        '<tr class="border-b border-slate-50 last:border-0 transition hover:bg-violet-50/30">' +
+          '<td class="whitespace-nowrap px-3 py-3 text-slate-500">' + formatDate(t.date) + '</td>' +
+          '<td class="px-3 py-3 font-medium text-slate-800">' + escapeHtml(t.description || "—") + '</td>' +
+          '<td class="px-3 py-3">' +
+            '<span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">' +
               '<span class="inline-block h-2 w-2 rounded-full" style="background:' + color + '"></span>' +
               escapeHtml(t.category) +
             '</span>' +
           '</td>' +
-          '<td class="whitespace-nowrap px-2 py-2.5 text-right font-semibold ' + amtClass + '">' + sign + formatMoney(t.amount) + '</td>' +
-          '<td class="px-2 py-2.5 text-right">' +
-            '<button data-id="' + t.id + '" class="delete-btn rounded-md px-2 py-1 text-xs font-medium text-rose-500 transition hover:bg-rose-50" aria-label="Delete transaction">Delete</button>' +
+          '<td class="whitespace-nowrap px-3 py-3 text-right font-bold ' + amtClass + '">' + sign + formatMoney(t.amount) + '</td>' +
+          '<td class="px-3 py-3 text-right">' +
+            '<button data-id="' + t.id + '" class="delete-btn rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-500 transition hover:bg-rose-100" aria-label="Delete transaction">Delete</button>' +
           '</td>' +
         '</tr>'
       );
@@ -187,6 +1067,28 @@
         deleteTransaction(btn.getAttribute("data-id"));
       });
     });
+  }
+
+  function populateFilterCategories() {
+    var sel = el("filterCategory");
+    if (!sel) return;
+    // Preserve current selection.
+    var current = sel.value;
+    sel.innerHTML = '<option value="">All categories</option>' +
+      CATEGORIES.map(function (c) {
+        return '<option value="' + c + '">' + c + '</option>';
+      }).join("");
+    sel.value = current;
+  }
+
+  function resetFilters() {
+    filters = { search: "", type: "", category: "", from: "", to: "" };
+    el("filterSearch").value = "";
+    el("filterType").value = "";
+    el("filterCategory").value = "";
+    el("filterFrom").value = "";
+    el("filterTo").value = "";
+    renderTable();
   }
 
   function escapeHtml(str) {
@@ -202,7 +1104,7 @@
   function showHint(message, ok) {
     var hint = el("smartHint");
     hint.textContent = message;
-    hint.className = "mt-2 text-xs " + (ok ? "text-emerald-600" : "text-rose-600");
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
     hint.classList.remove("hidden");
   }
 
@@ -210,7 +1112,7 @@
     var input = el("smartInput");
     var result = window.ExpenseParser.parse(input.value);
     if (!result) {
-      showHint("Please type something like 'Spent 150 on lunch'.", false);
+      showHint(t("pleaseType"), false);
       return;
     }
 
@@ -221,8 +1123,12 @@
       el("fCategory").value = result.category;
       el("fDescription").value = result.description;
       el("fAmount").value = "";
-      showHint("Parsed as " + result.type + " / " + result.category +
-        ". Couldn't find an amount — please fill it in below and click \"Add Transaction\".", false);
+      // Pre-fill the date if the parser detected one.
+      if (result.date) {
+        el("fDate").value = result.date.slice(0, 10);
+      }
+      showHint(t("parsedAs") + " " + result.type + " / " + result.category +
+        t("noAmountHint"), false);
       el("fAmount").focus();
       return;
     }
@@ -232,11 +1138,15 @@
       type: result.type,
       amount: result.amount,
       category: result.category,
-      description: result.description
+      description: result.description,
+      date: result.date || undefined
     });
     input.value = "";
-    showHint("Added: " + result.type + " · " + result.category + " · " +
-      formatMoney(result.amount) + ".", true);
+    var dateNote = result.date
+      ? " · " + formatDate(result.date)
+      : "";
+    showHint(t("added") + " " + result.type + " · " + result.category + " · " +
+      formatMoney(result.amount) + dateNote + ".", true);
   }
 
   // ---- Init --------------------------------------------------------------
@@ -245,6 +1155,14 @@
     sel.innerHTML = CATEGORIES.map(function (c) {
       return '<option value="' + c + '">' + c + '</option>';
     }).join("");
+    // Budget category uses expense categories only (Income/Other excluded from
+    // budgeting sense, but we still list all so the user can pick).
+    var bsel = el("budgetCategory");
+    if (bsel) {
+      bsel.innerHTML = CATEGORIES.map(function (c) {
+        return '<option value="' + c + '">' + c + '</option>';
+      }).join("");
+    }
   }
 
   function bindEvents() {
@@ -267,11 +1185,16 @@
         el("fAmount").focus();
         return;
       }
+      var dateVal = el("fDate").value;
+      var dateIso = dateVal
+        ? new Date(dateVal + "T12:00:00").toISOString()
+        : new Date().toISOString();
       addTransaction({
         type: el("fType").value,
         amount: amount,
         category: el("fCategory").value,
-        description: el("fDescription").value.trim()
+        description: el("fDescription").value.trim(),
+        date: dateIso
       });
       el("manualForm").reset();
       el("fCategory").selectedIndex = 0;
@@ -281,11 +1204,74 @@
 
     el("clearAllBtn").addEventListener("click", function () {
       if (state.transactions.length === 0) return;
-      if (window.confirm("Delete all transactions? This cannot be undone.")) {
+      if (window.confirm(t("confirmDeleteAll"))) {
         state.transactions = [];
         save();
         render();
       }
+    });
+
+    // Report controls.
+    el("reportTabWeek").addEventListener("click", function () {
+      report.period = "week";
+      report.offset = 0;
+      renderReport();
+    });
+    el("reportTabMonth").addEventListener("click", function () {
+      report.period = "month";
+      report.offset = 0;
+      renderReport();
+    });
+    el("reportPrev").addEventListener("click", function () {
+      report.offset -= 1;
+      renderReport();
+    });
+    el("reportNext").addEventListener("click", function () {
+      // Don't go beyond the current period.
+      if (report.offset >= 0) return;
+      report.offset += 1;
+      renderReport();
+    });
+    el("reportToday").addEventListener("click", function () {
+      report.offset = 0;
+      renderReport();
+    });
+
+    // Budget form.
+    el("budgetForm").addEventListener("submit", handleBudgetSubmit);
+
+    // Export / Import.
+    el("exportJsonBtn").addEventListener("click", exportJSON);
+    el("exportCsvBtn").addEventListener("click", exportCSV);
+    el("importFile").addEventListener("change", handleImportFile);
+
+    // Search & filter.
+    el("filterSearch").addEventListener("input", function () {
+      filters.search = el("filterSearch").value;
+      renderTable();
+    });
+    el("filterType").addEventListener("change", function () {
+      filters.type = el("filterType").value;
+      renderTable();
+    });
+    el("filterCategory").addEventListener("change", function () {
+      filters.category = el("filterCategory").value;
+      renderTable();
+    });
+    el("filterFrom").addEventListener("change", function () {
+      filters.from = el("filterFrom").value;
+      renderTable();
+    });
+    el("filterTo").addEventListener("change", function () {
+      filters.to = el("filterTo").value;
+      renderTable();
+    });
+    el("filterReset").addEventListener("click", resetFilters);
+
+    // Custom categories.
+    el("categoryForm").addEventListener("submit", handleCategorySubmit);
+    el("catCancelBtn").addEventListener("click", function () {
+      resetCategoryForm();
     });
   }
 
@@ -293,7 +1279,7 @@
   function showAuthMessage(message, ok) {
     var msg = el("authMessage");
     msg.textContent = message;
-    msg.className = "mt-3 text-xs " + (ok ? "text-emerald-600" : "text-rose-600");
+    msg.className = "mt-4 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
     msg.classList.remove("hidden");
   }
 
@@ -309,13 +1295,13 @@
     var signinForm = el("signinForm");
     var registerForm = el("registerForm");
     if (tab === "register") {
-      signinTab.className = "flex-1 rounded-md px-3 py-2 text-slate-500 transition";
-      registerTab.className = "flex-1 rounded-md bg-white px-3 py-2 text-slate-900 shadow-sm transition";
+      signinTab.className = "flex-1 rounded-xl px-3 py-2.5 text-slate-400 transition";
+      registerTab.className = "flex-1 rounded-xl bg-white px-3 py-2.5 text-violet-700 shadow-soft transition";
       signinForm.classList.add("hidden");
       registerForm.classList.remove("hidden");
     } else {
-      signinTab.className = "flex-1 rounded-md bg-white px-3 py-2 text-slate-900 shadow-sm transition";
-      registerTab.className = "flex-1 rounded-md px-3 py-2 text-slate-500 transition";
+      signinTab.className = "flex-1 rounded-xl bg-white px-3 py-2.5 text-violet-700 shadow-soft transition";
+      registerTab.className = "flex-1 rounded-xl px-3 py-2.5 text-slate-400 transition";
       signinForm.classList.remove("hidden");
       registerForm.classList.add("hidden");
     }
@@ -323,6 +1309,7 @@
   }
 
   function showAuthScreen() {
+    stopIdleTimer();
     el("authScreen").classList.remove("hidden");
     el("appScreen").classList.add("hidden");
     // Reset forms.
@@ -333,14 +1320,26 @@
 
   function showAppScreen(username) {
     STORAGE_KEY = Auth.transactionsKey(username);
+    BUDGETS_KEY = Auth.budgetsKey(username);
+    CATEGORIES_KEY = Auth.categoriesKey(username);
     el("authScreen").classList.add("hidden");
     el("appScreen").classList.remove("hidden");
     // Header user info.
     el("headerUsername").textContent = username;
     el("headerAvatar").textContent = (username || "?").charAt(0).toUpperCase();
-    // (Re)load this user's transactions and re-render the dashboard.
+    // Load this user's data: custom categories first (so selects populate
+    // correctly), then transactions and budgets, then render the dashboard.
+    loadCustomCategories();
+    refreshCategorySelects();
+    resetCategoryForm();
+    renderCategoryList();
     load();
+    loadBudgets();
     render();
+    // Show the dashboard tab by default.
+    switchTab("dashboard");
+    // Start the idle session timer.
+    startIdleTimer();
   }
 
   async function handleSignin(e) {
@@ -375,8 +1374,116 @@
   }
 
   function handleSignout() {
+    stopIdleTimer();
     Auth.logout();
     showAuthScreen();
+  }
+
+  // ---- Session timeout (idle auto-logout) --------------------------------
+  var IDLE_LIMIT_MS = 15 * 60 * 1000;   // 15 minutes
+  var WARNING_MS = 60 * 1000;            // warn 1 minute before logout
+  var idleTimer = null;       // countdown to warning
+  var logoutTimer = null;     // countdown to logout (after warning)
+  var countdownTimer = null;  // visible countdown interval
+  var lastActivity = 0;
+
+  function startIdleTimer() {
+    stopIdleTimer();
+    lastActivity = Date.now();
+    // Track user activity (mouse, keyboard, touch, scroll).
+    var events = ["mousedown", "keydown", "touchstart", "scroll", "mousemove"];
+    events.forEach(function (evt) {
+      document.addEventListener(evt, onActivity, { passive: true });
+    });
+    // Check periodically.
+    idleTimer = setInterval(checkIdle, 5000);
+  }
+
+  function stopIdleTimer() {
+    if (idleTimer) { clearInterval(idleTimer); idleTimer = null; }
+    if (logoutTimer) { clearTimeout(logoutTimer); logoutTimer = null; }
+    if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+    hideSessionWarning();
+    var events = ["mousedown", "keydown", "touchstart", "scroll", "mousemove"];
+    events.forEach(function (evt) {
+      document.removeEventListener(evt, onActivity);
+    });
+  }
+
+  function onActivity() {
+    lastActivity = Date.now();
+    // If warning is showing, hide it and restart the idle timer.
+    var warn = el("sessionWarning");
+    if (warn && !warn.classList.contains("hidden")) {
+      hideSessionWarning();
+      if (logoutTimer) { clearTimeout(logoutTimer); logoutTimer = null; }
+      if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+    }
+  }
+
+  function checkIdle() {
+    var elapsed = Date.now() - lastActivity;
+    var remaining = IDLE_LIMIT_MS - elapsed;
+    if (remaining <= 0) {
+      // Fully idle — show warning and start logout countdown.
+      showSessionWarning();
+    }
+  }
+
+  function showSessionWarning() {
+    if (logoutTimer) return; // already showing
+    var warn = el("sessionWarning");
+    var text = el("sessionWarningText");
+    warn.classList.remove("hidden");
+    text.textContent = t("sessionWarning", { minutes: Math.ceil(WARNING_MS / 60000) });
+
+    // Start countdown timer for display.
+    var remaining = WARNING_MS;
+    updateCountdown(remaining);
+    countdownTimer = setInterval(function () {
+      remaining -= 1000;
+      if (remaining <= 0) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        return;
+      }
+      updateCountdown(remaining);
+    }, 1000);
+
+    // Auto-logout after warning period.
+    logoutTimer = setTimeout(function () {
+      doIdleLogout();
+    }, WARNING_MS);
+  }
+
+  function updateCountdown(ms) {
+    var secs = Math.ceil(ms / 1000);
+    var mins = Math.floor(secs / 60);
+    var remSecs = secs % 60;
+    var timeStr = mins + ":" + (remSecs < 10 ? "0" : "") + remSecs;
+    var text = el("sessionWarningText");
+    text.textContent = t("sessionWarning", { minutes: mins + (remSecs > 0 ? 1 : 0) }) +
+      " (" + timeStr + ")";
+  }
+
+  function hideSessionWarning() {
+    var warn = el("sessionWarning");
+    if (warn) warn.classList.add("hidden");
+  }
+
+  function doIdleLogout() {
+    stopIdleTimer();
+    Auth.logout();
+    showAuthScreen();
+    // Show a message on the auth screen.
+    showAuthMessage(t("sessionExpired"), false);
+  }
+
+  function showAuthMessage(message, ok) {
+    var msg = el("authMessage");
+    msg.textContent = message;
+    msg.className = "mt-4 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
+    msg.classList.remove("hidden");
   }
 
   function bindAuthEvents() {
@@ -385,11 +1492,151 @@
     el("signinForm").addEventListener("submit", handleSignin);
     el("registerForm").addEventListener("submit", handleRegister);
     el("signoutBtn").addEventListener("click", handleSignout);
+    // Session timeout — "Stay signed in" button.
+    el("sessionStayBtn").addEventListener("click", onActivity);
+    // Tab navigation.
+    Array.prototype.forEach.call(document.querySelectorAll(".app-tab"), function (btn) {
+      btn.addEventListener("click", function () {
+        switchTab(btn.getAttribute("data-tab"));
+      });
+    });
+    // Language toggle.
+    el("langToggle").addEventListener("click", toggleLang);
+    // Theme picker.
+    el("themeToggle").addEventListener("click", toggleThemeDropdown);
+    document.addEventListener("click", function (e) {
+      var dd = el("themeDropdown");
+      var btn = el("themeToggle");
+      if (dd && !dd.contains(e.target) && btn && !btn.contains(e.target)) {
+        dd.classList.add("hidden");
+      }
+    });
+  }
+
+  // ---- Theme picker ------------------------------------------------------
+  function toggleThemeDropdown() {
+    var dd = el("themeDropdown");
+    if (dd.classList.contains("hidden")) {
+      renderThemeOptions();
+      dd.classList.remove("hidden");
+    } else {
+      dd.classList.add("hidden");
+    }
+  }
+
+  function renderThemeOptions() {
+    var container = el("themeOptions");
+    var themes = Theme.getThemes();
+    var lang = I18n.getLang();
+    var active = Theme.get();
+    var html = "";
+    Object.keys(themes).forEach(function (id) {
+      var th = themes[id];
+      var label = lang === "th" ? th.labelTh : th.label;
+      var isActive = id === active;
+      html +=
+        '<button data-theme="' + id + '" class="theme-option flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ' +
+          (isActive ? "bg-violet-50 font-bold text-violet-600" : "text-slate-600 hover:bg-slate-50") + '">' +
+          '<span class="inline-block h-5 w-5 shrink-0 rounded-full ring-2 ring-white shadow-sm" style="background:' + th.colors[600] + '"></span>' +
+          '<span>' + escapeHtml(label) + '</span>' +
+          (isActive ? '<svg class="ml-auto h-4 w-4" viewBox="0 0 16 16" fill="none"><path d="M3.5 8L6.5 11L12.5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') +
+        '</button>';
+    });
+    container.innerHTML = html;
+    Array.prototype.forEach.call(container.querySelectorAll(".theme-option"), function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-theme");
+        Theme.set(id);
+        el("themeDropdown").classList.add("hidden");
+        updateThemeLabel();
+        renderThemeOptions();
+      });
+    });
+  }
+
+  function updateThemeLabel() {
+    var themes = Theme.getThemes();
+    var th = themes[Theme.get()];
+    if (!th) return;
+    var lang = I18n.getLang();
+    var label = lang === "th" ? th.labelTh : th.label;
+    el("themeLabel").textContent = label;
+    el("themeSwatch").style.background = th.colors[600];
+  }
+
+  // ---- Tab navigation ----------------------------------------------------
+  function switchTab(tab) {
+    currentTab = tab;
+    // Hide all panels.
+    ["dashboard", "transactions", "budgets", "settings"].forEach(function (name) {
+      var panel = el("tab-panel-" + name);
+      if (panel) panel.classList.add("hidden");
+    });
+    // Show the selected panel.
+    var panel = el("tab-panel-" + tab);
+    if (panel) panel.classList.remove("hidden");
+    // Update tab button styles.
+    Array.prototype.forEach.call(document.querySelectorAll(".app-tab"), function (btn) {
+      var isActive = btn.getAttribute("data-tab") === tab;
+      btn.classList.toggle("border-violet-600", isActive);
+      btn.classList.toggle("text-violet-600", isActive);
+      btn.classList.toggle("font-bold", isActive);
+      btn.classList.toggle("border-transparent", !isActive);
+      btn.classList.toggle("text-slate-400", !isActive);
+      btn.classList.toggle("font-medium", !isActive);
+    });
+    // Re-render the active tab's dynamic content.
+    renderActiveTab();
+  }
+
+  function renderActiveTab() {
+    switch (currentTab) {
+      case "dashboard":
+        renderSummary();
+        renderReport();
+        renderTrendChart();
+        renderCategoryChart();
+        break;
+      case "transactions":
+        renderTable();
+        break;
+      case "budgets":
+        renderBudgets();
+        break;
+      case "settings":
+        renderCategoryList();
+        break;
+    }
+  }
+
+  function toggleLang() {
+    var newLang = I18n.getLang() === "en" ? "th" : "en";
+    I18n.setLang(newLang);
+    updateLangToggleLabel();
+    updateThemeLabel();
+    // Re-render dynamic content that uses t().
+    render();
+    renderActiveTab();
+    populateCategorySelect();
+    populateFilterCategories();
+  }
+
+  function updateLangToggleLabel() {
+    var btn = el("langToggle");
+    if (!btn) return;
+    btn.textContent = I18n.getLang() === "en" ? "ภาษาไทย" : "English";
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    // Apply saved/browser language to static text.
+    I18n.applyTranslations();
+    updateLangToggleLabel();
+    // Apply saved theme.
+    Theme.apply();
+    updateThemeLabel();
     bindAuthEvents();
     populateCategorySelect();
+    populateFilterCategories();
     bindEvents();
     var current = Auth.getCurrentUser();
     if (current) {

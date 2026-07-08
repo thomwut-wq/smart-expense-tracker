@@ -25,6 +25,8 @@
   var USERS_KEY = "smart-expense-tracker:users";
   var SESSION_KEY = "smart-expense-tracker:session";
   var TX_PREFIX = "smart-expense-tracker:transactions:";
+  var BUDGET_PREFIX = "smart-expense-tracker:budgets:";
+  var CAT_PREFIX = "smart-expense-tracker:categories:";
 
   // ---- Storage abstraction (works in browser + Node tests) -------------
   function getStore() {
@@ -179,12 +181,22 @@
     return TX_PREFIX + normalizeUsername(username);
   }
 
+  function budgetsKey(username) {
+    return BUDGET_PREFIX + normalizeUsername(username);
+  }
+
+  function categoriesKey(username) {
+    return CAT_PREFIX + normalizeUsername(username);
+  }
+
   return {
     register: register,
     login: login,
     logout: logout,
     getCurrentUser: getCurrentUser,
     transactionsKey: transactionsKey,
+    budgetsKey: budgetsKey,
+    categoriesKey: categoriesKey,
     hashPassword: hashPassword,
     // Exposed for testing only.
     _loadUsers: loadUsers,

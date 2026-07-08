@@ -1,0 +1,20 @@
+{
+  "name": "Smart Expense Tracker",
+  "short_name": "Expenses",
+  "description": "Track income and expenses with natural-language input, budgets, and reports — all stored locally on your device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#4f46e5",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
