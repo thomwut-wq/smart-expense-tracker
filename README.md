@@ -1,8 +1,8 @@
 # Smart Expense Tracker
 
-A modern, self-contained single-page web app for tracking income and expenses.
-Type transactions in plain English, see a live dashboard, and keep everything in
-your browser — no backend, no data leaving your device.
+A modern single-page web app for tracking income and expenses. Type transactions
+in plain English, see a live dashboard, and keep everything in your browser — or
+sync across devices with Supabase (optional).
 
 ![Smart Expense Tracker](screenshot.png)
 
@@ -12,6 +12,7 @@ your browser — no backend, no data leaving your device.
 - Sign in or create an account right on the home screen
 - Each account keeps its own private set of transactions
 - Passwords are hashed with a per-user salt (SHA-256 via Web Crypto API)
+- Supabase Auth supported (optional) — credentials sync across devices
 - Sign out from the header at any time
 
 ### Tab Navigation
@@ -57,6 +58,7 @@ Type natural language and it adds the transaction in one click:
 - **Friendly Pastel** UI style with Inter font
 - Gradient buttons, rounded cards, glassmorphism auth screen
 - 8 built-in color themes (Violet, Indigo, Emerald, Rose, Amber, Sky, Teal, Slate)
+- Sync status indicator in header (Synced / Offline / Local)
 - Responsive — works on mobile, tablet, and desktop
 - PWA-ready with offline support via service worker
 
@@ -64,18 +66,20 @@ Type natural language and it adds the transaction in one click:
 - Full UI translation with a single click
 - Toggle language from the header
 
-> **Security note:** accounts are stored locally in the browser. This is enough
-> to keep transactions separated per user and to block casual snooping, but it
-> is not a substitute for a real backend — anyone with full access to the
-> browser can read the stored data. For a production app, move authentication
-> and storage to a server.
+> **Security note:** without Supabase, accounts are stored locally in the browser.
+> This is enough to keep transactions separated per user and to block casual
+> snooping, but it is not a substitute for a real backend. With Supabase
+> configured, authentication and data storage move to the cloud with Row Level
+> Security (RLS) — users can only access their own data.
 
 ## Tech
 
 - HTML + [Tailwind CSS](https://tailwindcss.com/) (via CDN)
 - Vanilla JavaScript (no build step, no framework)
-- Web Crypto API for password hashing
+- Web Crypto API for password hashing (local mode)
+- [Supabase](https://supabase.com) for optional cloud auth + sync (REST API via `fetch()`, zero npm deps)
 - SVG logo (no external image dependencies)
+- PWA-ready with service worker for offline support
 - Optional zero-dependency Node static server for local serving
 
 ## Run it
@@ -133,23 +137,52 @@ To enable cross-device sync, connect a free [Supabase](https://supabase.com) pro
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com) (free tier: 500MB)
 
-2. **Run the schema** — go to SQL Editor in Supabase, paste and run `schema.sql`
+2. **Run the schema** — go to SQL Editor in Supabase, paste the contents of
+   `schema.sql` and click Run. This creates the `transactions`, `budgets`,
+   `categories`, and `profiles` tables with Row Level Security policies.
 
-3. **Create your config file:**
+3. **Configure Auth settings** — go to Authentication → Providers → Email:
+   - **Enable Email provider** → ON
+   - **Allow new users to sign up** → ON
+   - **Confirm email** → OFF (so users can log in immediately without
+     email verification)
+
+4. **Get your API keys** — go to Settings → API Keys (or Settings → API):
+   - Copy the **Project URL** (e.g. `https://your-project.supabase.co`)
+   - Copy the **Publishable key** (starts with `sb_publishable_...`)
+   - > **Note:** If your project uses legacy keys, copy the **anon public** key
+     > instead (starts with `eyJ...`). Both work, but publishable keys are
+     > recommended for new projects.
+   - > **Never** use the **secret key** (`sb_secret_...`) in frontend code —
+     > it bypasses Row Level Security and must only be used on a server.
+
+5. **Create your config file:**
    ```bash
    cp config.example.js config.js
    ```
-   Edit `config.js` and paste your Supabase URL + anon key:
+   Edit `config.js` and paste your Supabase URL + publishable key:
    ```js
    window.SUPABASE_CONFIG = {
      url: "https://your-project.supabase.co",
-     anonKey: "your-anon-key"
+     anonKey: "sb_publishable_your-key-here"
    };
    ```
 
-4. **Restart the app** — it auto-detects `config.js` and enables sync
+6. **Restart the app** — it auto-detects `config.js` and enables sync.
+   The header indicator should change from 💾 Local to ☁️ Synced after login.
 
 ### How it works
+
+```
+Browser (app.js)
+  ├── LocalStorage (cache — instant reads, works offline)
+  └── sync.js (background sync)
+        ├── push: local → Supabase (on every write)
+        ├── pull: Supabase → local (every 10 seconds)
+        └── offline queue: pending writes synced when back online
+              └── supabase.js (REST API via fetch, zero deps)
+                    └── Supabase (PostgreSQL + Auth + RLS + Realtime)
+```
 
 - **Local-first** — all reads come from LocalStorage (instant, works offline)
 - **Background sync** — writes are pushed to Supabase automatically
@@ -158,6 +191,7 @@ To enable cross-device sync, connect a free [Supabase](https://supabase.com) pro
 - **Conflict resolution** — last-write-wins by row ID
 - **Security** — Row Level Security (RLS) ensures users only see their own data
 - **No new dependencies** — uses `fetch()` directly, no npm install needed
+- **Backward compatible** — without `config.js`, app works as before (pure LocalStorage)
 
 ### Sync status indicator
 
