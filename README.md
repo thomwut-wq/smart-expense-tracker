@@ -106,19 +106,70 @@ npm test         # runs the Node built-in test runner against parser.js
 ## Project structure
 
 ```
-index.html      # markup + Tailwind (auth screen + tabbed app)
-app.js          # UI logic, rendering, tab navigation, session timeout
-auth.js         # user accounts: register/login/logout, password hashing
-parser.js       # natural-language parser (shared, testable)
-parser.test.js  # parser unit tests
-i18n.js         # bilingual support (Thai/English)
-theme.js        # color theme presets and persistence
-icon.svg        # app logo (bar chart + card + coin)
-manifest.json   # PWA manifest
-sw.js           # service worker for offline support
-server.js       # optional static file server (zero deps)
+index.html          # markup + Tailwind (auth screen + tabbed app)
+app.js              # UI logic, rendering, tab navigation, session timeout
+auth.js             # user accounts: register/login/logout, password hashing
+parser.js           # natural-language parser (shared, testable)
+parser.test.js      # parser unit tests
+i18n.js             # bilingual support (Thai/English)
+theme.js            # color theme presets and persistence
+icon.svg            # app logo (bar chart + card + coin)
+manifest.json       # PWA manifest
+sw.js               # service worker for offline support
+server.js           # optional static file server (zero deps)
+supabase.js         # Supabase REST client (auth + CRUD + realtime polling)
+sync.js             # sync manager (local ↔ remote, offline queue)
+schema.sql          # Supabase database schema + RLS policies
+config.example.js   # template for Supabase config (copy to config.js)
+config.js           # your Supabase URL + key (gitignored)
 ```
+
+## Cloud Sync with Supabase (optional)
+
+By default, the app uses LocalStorage only — data stays in the browser.
+To enable cross-device sync, connect a free [Supabase](https://supabase.com) project:
+
+### Setup
+
+1. **Create a Supabase project** at [supabase.com](https://supabase.com) (free tier: 500MB)
+
+2. **Run the schema** — go to SQL Editor in Supabase, paste and run `schema.sql`
+
+3. **Create your config file:**
+   ```bash
+   cp config.example.js config.js
+   ```
+   Edit `config.js` and paste your Supabase URL + anon key:
+   ```js
+   window.SUPABASE_CONFIG = {
+     url: "https://your-project.supabase.co",
+     anonKey: "your-anon-key"
+   };
+   ```
+
+4. **Restart the app** — it auto-detects `config.js` and enables sync
+
+### How it works
+
+- **Local-first** — all reads come from LocalStorage (instant, works offline)
+- **Background sync** — writes are pushed to Supabase automatically
+- **Periodic pull** — remote changes are pulled every 10 seconds
+- **Offline queue** — changes made offline are queued and synced when back online
+- **Conflict resolution** — last-write-wins by row ID
+- **Security** — Row Level Security (RLS) ensures users only see their own data
+- **No new dependencies** — uses `fetch()` directly, no npm install needed
+
+### Sync status indicator
+
+The header shows the current sync status:
+- **☁️ Synced** — connected to Supabase, data syncing
+- **📡 Offline** — no internet, changes will sync when back online
+- **💾 Local** — no Supabase configured, pure LocalStorage mode
+
+### Without Supabase
+
+If `config.js` is not present, the app works exactly as before — pure LocalStorage, no cloud sync. This is the default behavior.
 
 ## Version
 
-Current version: **v1.2.0** — UI redesign with tab navigation, pastel theme, and new logo.
+Current version: **v1.3.0** — Cloud sync with Supabase + local-first offline support.

@@ -6,6 +6,7 @@
   var I18n = window.I18n;
   var t = I18n.t;
   var Theme = window.Theme;
+  var Sync = window.Sync || null;
   var currentTab = "dashboard";
   var STORAGE_KEY = "smart-expense-tracker:transactions"; // overwritten per user
   var BUDGETS_KEY = "smart-expense-tracker:budgets"; // overwritten per user
@@ -36,61 +37,85 @@
   // Table filter state.
   var filters = { search: "", type: "", category: "", from: "", to: "" };
 
-  // ---- Persistence -------------------------------------------------------
+  // ---- Persistence (via Sync layer — falls back to LocalStorage) --------
   function load() {
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      state.transactions = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(state.transactions)) state.transactions = [];
-    } catch (e) {
-      state.transactions = [];
+    if (Sync) {
+      state.transactions = Sync.loadTransactions();
+    } else {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        state.transactions = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(state.transactions)) state.transactions = [];
+      } catch (e) {
+        state.transactions = [];
+      }
     }
   }
 
   function save() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions));
-    } catch (e) {
-      /* storage full or unavailable — ignore */
+    if (Sync) {
+      Sync.saveTransactions(state.transactions);
+    } else {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions));
+      } catch (e) {
+        /* storage full or unavailable — ignore */
+      }
     }
   }
 
   // ---- Budget persistence ------------------------------------------------
   function loadBudgets() {
-    try {
-      var raw = localStorage.getItem(BUDGETS_KEY);
-      state.budgets = raw ? JSON.parse(raw) : {};
-      if (!state.budgets || typeof state.budgets !== "object") state.budgets = {};
-    } catch (e) {
-      state.budgets = {};
+    if (Sync) {
+      state.budgets = Sync.loadBudgets();
+    } else {
+      try {
+        var raw = localStorage.getItem(BUDGETS_KEY);
+        state.budgets = raw ? JSON.parse(raw) : {};
+        if (!state.budgets || typeof state.budgets !== "object") state.budgets = {};
+      } catch (e) {
+        state.budgets = {};
+      }
     }
   }
 
   function saveBudgets() {
-    try {
-      localStorage.setItem(BUDGETS_KEY, JSON.stringify(state.budgets));
-    } catch (e) {
-      /* ignore */
+    if (Sync) {
+      Sync.saveBudgets(state.budgets);
+    } else {
+      try {
+        localStorage.setItem(BUDGETS_KEY, JSON.stringify(state.budgets));
+      } catch (e) {
+        /* ignore */
+      }
     }
   }
 
   // ---- Custom categories -------------------------------------------------
   function loadCustomCategories() {
-    try {
-      var raw = localStorage.getItem(CATEGORIES_KEY);
-      customCategories = raw ? JSON.parse(raw) : {};
-      if (!customCategories || typeof customCategories !== "object") customCategories = {};
-    } catch (e) {
-      customCategories = {};
+    if (Sync) {
+      customCategories = Sync.loadCategories();
+    } else {
+      try {
+        var raw = localStorage.getItem(CATEGORIES_KEY);
+        customCategories = raw ? JSON.parse(raw) : {};
+        if (!customCategories || typeof customCategories !== "object") customCategories = {};
+      } catch (e) {
+        customCategories = {};
+      }
     }
     applyCustomCategories();
   }
 
   function saveCustomCategories() {
-    try {
-      localStorage.setItem(CATEGORIES_KEY, JSON.stringify(customCategories));
-    } catch (e) {
-      /* ignore */
+    if (Sync) {
+      Sync.saveCategories(customCategories);
+    } else {
+      try {
+        localStorage.setItem(CATEGORIES_KEY, JSON.stringify(customCategories));
+      } catch (e) {
+        /* ignore */
+      }
     }
   }
 
@@ -204,6 +229,7 @@
       return t.id !== id;
     });
     save();
+    if (Sync) Sync.deleteTransactionRemote(id);
     render();
   }
 
@@ -770,6 +796,7 @@
         var cat = btn.getAttribute("data-cat");
         delete state.budgets[cat];
         saveBudgets();
+        if (Sync) Sync.deleteBudgetRemote(cat);
         renderBudgets();
       });
     });
@@ -852,6 +879,7 @@
         if (!window.confirm(t("confirmDeleteCat", { name: name }))) return;
         delete customCategories[name];
         saveCustomCategories();
+        if (Sync) Sync.deleteCategoryRemote(name);
         applyCustomCategories();
         refreshCategorySelects();
         renderCategoryList();
@@ -1207,6 +1235,7 @@
       if (window.confirm(t("confirmDeleteAll"))) {
         state.transactions = [];
         save();
+        if (Sync) Sync.clearAllTransactionsRemote();
         render();
       }
     });
@@ -1310,6 +1339,7 @@
 
   function showAuthScreen() {
     stopIdleTimer();
+    try { if (Sync) Sync.stop(); } catch (e) { console.error("Sync.stop error:", e); }
     el("authScreen").classList.remove("hidden");
     el("appScreen").classList.add("hidden");
     // Reset forms.
@@ -1327,6 +1357,13 @@
     // Header user info.
     el("headerUsername").textContent = username;
     el("headerAvatar").textContent = (username || "?").charAt(0).toUpperCase();
+    // Initialize sync layer (falls back to pure LocalStorage if no Supabase).
+    try {
+      if (Sync) {
+        Sync.init(username);
+        Sync.onStatusChange(updateSyncStatus);
+      }
+    } catch (e) { console.error("Sync.init error:", e); }
     // Load this user's data: custom categories first (so selects populate
     // correctly), then transactions and budgets, then render the dashboard.
     loadCustomCategories();
@@ -1340,6 +1377,20 @@
     switchTab("dashboard");
     // Start the idle session timer.
     startIdleTimer();
+    // Pull remote data in the background (non-blocking).
+    try {
+      if (Sync) {
+        Sync.pullAll().then(function () {
+          loadCustomCategories();
+          refreshCategorySelects();
+          renderCategoryList();
+          load();
+          loadBudgets();
+          render();
+          renderActiveTab();
+        }).catch(function (e) { console.error("Sync.pullAll error:", e); });
+      }
+    } catch (e) { console.error("Sync init error:", e); }
   }
 
   async function handleSignin(e) {
@@ -1375,6 +1426,10 @@
 
   function handleSignout() {
     stopIdleTimer();
+    if (Sync) Sync.stop();
+    if (typeof Supabase !== "undefined" && Supabase.isAuthenticated()) {
+      Supabase.signOut();
+    }
     Auth.logout();
     showAuthScreen();
   }
@@ -1627,7 +1682,43 @@
     btn.textContent = I18n.getLang() === "en" ? "ภาษาไทย" : "English";
   }
 
+  // ---- Sync status indicator --------------------------------------------
+  function updateSyncStatus(status) {
+    var indicator = el("syncStatus");
+    if (!indicator) return;
+    var icons = {
+      synced:  { icon: "☁️", label: "Synced",  cls: "bg-emerald-100 text-emerald-700" },
+      offline: { icon: "📡", label: "Offline", cls: "bg-amber-100 text-amber-700" },
+      local:   { icon: "💾", label: "Local",   cls: "bg-slate-100 text-slate-500" }
+    };
+    var s = icons[status] || icons.local;
+    indicator.className = "flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold " + s.cls;
+    indicator.innerHTML = '<span>' + s.icon + '</span><span>' + s.label + '</span>';
+    indicator.title = status === "synced"
+      ? "Data is synced with Supabase"
+      : status === "offline"
+      ? "Offline — changes will sync when back online"
+      : "Local mode — no Supabase configured";
+  }
+
+  // ---- Initialize Supabase from config.js (if present) ------------------
+  function initSupabase() {
+    if (typeof window.SUPABASE_CONFIG === "undefined") return;
+    if (typeof Supabase === "undefined") return;
+    var cfg = window.SUPABASE_CONFIG;
+    if (cfg.url && cfg.anonKey) {
+      Supabase.init(cfg.url, cfg.anonKey);
+      Supabase.restoreSession();
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    try {
+      // Initialize Supabase from config.js (if present).
+      initSupabase();
+    } catch (e) {
+      console.error("Supabase init error:", e);
+    }
     // Apply saved/browser language to static text.
     I18n.applyTranslations();
     updateLangToggleLabel();

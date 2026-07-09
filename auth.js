@@ -131,6 +131,21 @@
     var err = validateCredentials(username, password);
     if (err) return { ok: false, error: err };
 
+    // Try Supabase first if configured.
+    if (typeof Supabase !== "undefined" && Supabase.isConfigured()) {
+      var sbResult = await Supabase.signUp(username, password);
+      if (sbResult.ok) {
+        setSession(username);
+        return { ok: true, user: { username: username }, remote: true };
+      }
+      // If Supabase says username taken, return that error.
+      if (sbResult.error && /already|exists|registered/i.test(sbResult.error)) {
+        return { ok: false, error: "That username is already taken." };
+      }
+      // Otherwise fall through to local registration.
+    }
+
+    // Local fallback.
     var users = loadUsers();
     if (users[username]) {
       return { ok: false, error: "That username is already taken." };
@@ -148,6 +163,19 @@
     if (!username || !password) {
       return { ok: false, error: "Username and password are required." };
     }
+
+    // Try Supabase first if configured.
+    if (typeof Supabase !== "undefined" && Supabase.isConfigured()) {
+      var sbResult = await Supabase.signIn(username, password);
+      if (sbResult.ok) {
+        setSession(username);
+        return { ok: true, user: { username: username }, remote: true };
+      }
+      // If Supabase says invalid credentials, try local as fallback
+      // (user may have registered locally before Supabase was set up).
+    }
+
+    // Local fallback.
     var users = loadUsers();
     var record = users[username];
     if (!record) {

@@ -2,3 +2,5 @@ node_modules/
 *.log
 .DS_Store
 .vercel
+# Supabase config — never commit real API keys
+config.js
