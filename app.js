@@ -1362,6 +1362,7 @@
       if (Sync) {
         Sync.init(username);
         Sync.onStatusChange(updateSyncStatus);
+        Sync.onDataChange(applyRemoteChanges);
       }
     } catch (e) { console.error("Sync.init error:", e); }
     // Load this user's data: custom categories first (so selects populate
@@ -1377,20 +1378,27 @@
     switchTab("dashboard");
     // Start the idle session timer.
     startIdleTimer();
-    // Pull remote data in the background (non-blocking).
+    // Pull remote data in the background (non-blocking). Whatever it
+    // changes is re-rendered by applyRemoteChanges, as are later polls.
     try {
       if (Sync) {
-        Sync.pullAll().then(function () {
-          loadCustomCategories();
-          refreshCategorySelects();
-          renderCategoryList();
-          load();
-          loadBudgets();
-          render();
-          renderActiveTab();
-        }).catch(function (e) { console.error("Sync.pullAll error:", e); });
+        Sync.pullAll().catch(function (e) { console.error("Sync.pullAll error:", e); });
       }
     } catch (e) { console.error("Sync init error:", e); }
+  }
+
+  // Re-render after a pull brought in changes from another device. Only the
+  // parts that changed are rebuilt, so a half-filled form is not reset by a
+  // poll that changed nothing it shows.
+  function applyRemoteChanges(changed) {
+    if (changed.categories) {
+      loadCustomCategories();
+      refreshCategorySelects();
+      renderCategoryList();
+    }
+    if (changed.transactions) load();
+    if (changed.budgets) loadBudgets();
+    render();
   }
 
   async function handleSignin(e) {
@@ -1719,6 +1727,7 @@
       Supabase.restoreSession();
     }
   }
+
 
   document.addEventListener("DOMContentLoaded", function () {
     try {

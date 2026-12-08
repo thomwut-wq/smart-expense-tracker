@@ -70,6 +70,14 @@
     statusListeners.push(fn);
   }
 
+  // Called after a pull that changed local data, with
+  // { transactions, budgets, categories } booleans, so the UI can re-render
+  // just what changed. One listener per session; stop() clears it.
+  var dataChangeListener = null;
+  function onDataChange(fn) {
+    dataChangeListener = fn;
+  }
+
   function notifyStatus() {
     var s = getStatus();
     statusListeners.forEach(function (fn) {
@@ -122,6 +130,7 @@
     username = "";
     pendingQueue = [];
     lastError = null;
+    dataChangeListener = null;
     notifyStatus();
   }
 
@@ -338,6 +347,11 @@
   // ---- Pull (remote → local) --------------------------------------------
   function pullAll() {
     if (!enabled || !online) return Promise.resolve();
+    var before = {
+      transactions: localGet(KEYS.tx + username),
+      budgets: localGet(KEYS.budget + username),
+      categories: localGet(KEYS.cat + username)
+    };
     return Promise.all([
       Supabase.fetchTransactions().then(function (remoteTxs) {
         var result = mergeTransactions(loadTransactions(), remoteTxs);
@@ -353,6 +367,15 @@
       }).catch(recordError)
     ]).then(function () {
       notifyStatus();
+      var changed = {
+        transactions: localGet(KEYS.tx + username) !== before.transactions,
+        budgets: localGet(KEYS.budget + username) !== before.budgets,
+        categories: localGet(KEYS.cat + username) !== before.categories
+      };
+      if (dataChangeListener &&
+          (changed.transactions || changed.budgets || changed.categories)) {
+        try { dataChangeListener(changed); } catch (e) { /* ignore */ }
+      }
     });
   }
 
@@ -473,6 +496,7 @@
     getPendingCount: getPendingCount,
     getLastError: getLastError,
     onStatusChange: onStatusChange,
+    onDataChange: onDataChange,
     // Transactions
     loadTransactions: loadTransactions,
     saveTransactions: saveTransactions,
