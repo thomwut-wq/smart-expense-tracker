@@ -9,8 +9,14 @@
  * Design:
  *   - LocalStorage is always the source of truth for instant reads.
  *   - Remote is synced in the background (non-blocking).
+ *   - Only changed transactions are pushed, in a single request.
  *   - Offline writes are queued and flushed when back online.
- *   - Conflict resolution: last-write-wins via updated_at timestamps.
+ *   - Transactions: remote wins on conflict.  We remember which ids have
+ *     reached the server ("synced ids") so a row missing from the server
+ *     can be told apart: synced before → deleted elsewhere, drop it;
+ *     never synced → local-only, keep it and upload it.
+ *   - Ids deleted locally but not yet deleted remotely are kept as
+ *     tombstones so a pull cannot bring them back.
  *
  * Usage:
  *   Sync.init(username);          // called after login
@@ -28,24 +34,37 @@
   var polling = false;
   var pollTimer = null;
   var pendingQueue = [];     // [{type, data}] — flushed when back online
+  var lastError = null;      // message of the most recent failed remote call
   var statusListeners = [];
 
   var KEYS = {
     tx: "smart-expense-tracker:transactions:",
     budget: "smart-expense-tracker:budgets:",
     cat: "smart-expense-tracker:categories:",
-    queue: "smart-expense-tracker:sync_queue:"
+    queue: "smart-expense-tracker:sync_queue:",
+    synced: "smart-expense-tracker:sync_ids:",
+    deleted: "smart-expense-tracker:sync_deleted:"
   };
 
   var username = "";
 
   // ---- Status ------------------------------------------------------------
+  // local   — Supabase not configured or not signed in remotely
+  // offline — browser is offline; writes are queued
+  // error   — the last remote call failed (see getLastError)
+  // pending — writes are queued but no error has been seen
+  // synced  — everything has reached Supabase
   function getStatus() {
     if (!Supabase || !Supabase.isConfigured()) return "local";
     if (!enabled) return "local";
     if (!online) return "offline";
+    if (lastError) return "error";
+    if (pendingQueue.length > 0) return "pending";
     return "synced";
   }
+
+  function getPendingCount() { return pendingQueue.length; }
+  function getLastError() { return lastError; }
 
   function onStatusChange(fn) {
     statusListeners.push(fn);
@@ -58,9 +77,22 @@
     });
   }
 
+  function recordError(err) {
+    lastError = (err && err.message) || String(err || "Sync failed");
+    notifyStatus();
+  }
+
+  function recordSuccess() {
+    if (lastError) {
+      lastError = null;
+      notifyStatus();
+    }
+  }
+
   // ---- Init / Stop -------------------------------------------------------
   function init(user) {
     username = user;
+    lastError = null;
     // Load any saved offline queue.
     try {
       var q = localStorage.getItem(KEYS.queue + username);
@@ -89,6 +121,7 @@
     window.removeEventListener("offline", onOffline);
     username = "";
     pendingQueue = [];
+    lastError = null;
     notifyStatus();
   }
 
@@ -130,6 +163,24 @@
     try { localStorage.setItem(key, val); } catch (e) { /* ignore */ }
   }
 
+  // Persisted id sets (stored as { id: true } maps).
+  function loadIdSet(prefix) {
+    try {
+      var obj = JSON.parse(localGet(prefix + username) || "{}");
+      return obj && typeof obj === "object" ? obj : {};
+    } catch (e) { return {}; }
+  }
+  function saveIdSet(prefix, set) {
+    localSet(prefix + username, JSON.stringify(set));
+  }
+  function updateIdSet(prefix, ids, present) {
+    var set = loadIdSet(prefix);
+    ids.forEach(function (id) {
+      if (present) set[id] = true; else delete set[id];
+    });
+    saveIdSet(prefix, set);
+  }
+
   // ---- Transactions ------------------------------------------------------
   function loadTransactions() {
     var raw = localGet(KEYS.tx + username);
@@ -140,29 +191,51 @@
   }
 
   function saveTransactions(txs) {
+    var previous = loadTransactions();
     // 1. Write local immediately.
     localSet(KEYS.tx + username, JSON.stringify(txs));
-    // 2. Push remote if enabled + online.
-    if (enabled && online) {
-      pushTransactions(txs);
+    if (!enabled) return;
+    // 2. Work out which rows are new, edited, or never reached the server.
+    var before = {};
+    previous.forEach(function (t) { before[t.id] = JSON.stringify(t); });
+    var synced = loadIdSet(KEYS.synced);
+    var changed = txs.filter(function (t) {
+      return before[t.id] !== JSON.stringify(t) || !synced[t.id];
+    });
+    if (changed.length === 0) return;
+    // 3. Push them, or queue them while offline.
+    if (online) {
+      pushTransactions(changed);
+    } else {
+      changed.forEach(function (tx) { enqueue({ type: "upsertTx", data: tx }); });
     }
   }
 
+  // One request for the whole batch; on failure every row is queued.
   function pushTransactions(txs) {
-    // Upsert each transaction.  We do bulk by iterating — Supabase REST
-    // supports arrays in POST, but we keep it simple for reliability.
-    var promises = txs.map(function (tx) {
-      return Supabase.upsertTransaction(tx).catch(function (err) {
-        enqueue({ type: "upsertTx", data: tx });
-      });
+    return Supabase.upsertTransactions(txs).then(function () {
+      updateIdSet(KEYS.synced, txs.map(function (t) { return t.id; }), true);
+      recordSuccess();
+    }).catch(function (err) {
+      txs.forEach(function (tx) { enqueue({ type: "upsertTx", data: tx }); });
+      recordError(err);
     });
-    return Promise.all(promises);
+  }
+
+  function confirmDeleted(ids) {
+    updateIdSet(KEYS.deleted, ids, false);
+    updateIdSet(KEYS.synced, ids, false);
   }
 
   function deleteTransactionRemote(id) {
+    updateIdSet(KEYS.deleted, [id], true);
     if (enabled && online) {
-      return Supabase.deleteTransaction(id).catch(function () {
+      return Supabase.deleteTransaction(id).then(function () {
+        confirmDeleted([id]);
+        recordSuccess();
+      }).catch(function (err) {
         enqueue({ type: "deleteTx", data: { id: id } });
+        recordError(err);
       });
     } else {
       enqueue({ type: "deleteTx", data: { id: id } });
@@ -171,12 +244,20 @@
   }
 
   function clearAllTransactionsRemote() {
+    // Everything that has reached the server becomes a tombstone until the
+    // delete is confirmed, so a pull in between cannot restore it.
+    var synced = Object.keys(loadIdSet(KEYS.synced));
+    updateIdSet(KEYS.deleted, synced, true);
     if (enabled && online) {
-      return Supabase.deleteAllTransactions().catch(function () {
-        enqueue({ type: "clearAllTx", data: {} });
+      return Supabase.deleteAllTransactions().then(function () {
+        confirmDeleted(synced);
+        recordSuccess();
+      }).catch(function (err) {
+        enqueue({ type: "clearAllTx", data: { ids: synced } });
+        recordError(err);
       });
     } else {
-      enqueue({ type: "clearAllTx", data: {} });
+      enqueue({ type: "clearAllTx", data: { ids: synced } });
       return Promise.resolve();
     }
   }
@@ -197,8 +278,9 @@
 
   function pushBudgets(budgets) {
     var promises = Object.keys(budgets).map(function (cat) {
-      return Supabase.upsertBudget(cat, budgets[cat]).catch(function () {
+      return Supabase.upsertBudget(cat, budgets[cat]).then(recordSuccess, function (err) {
         enqueue({ type: "upsertBudget", data: { category: cat, amount: budgets[cat] } });
+        recordError(err);
       });
     });
     return Promise.all(promises);
@@ -206,8 +288,9 @@
 
   function deleteBudgetRemote(cat) {
     if (enabled && online) {
-      return Supabase.deleteBudget(cat).catch(function () {
+      return Supabase.deleteBudget(cat).then(recordSuccess, function (err) {
         enqueue({ type: "deleteBudget", data: { category: cat } });
+        recordError(err);
       });
     } else {
       enqueue({ type: "deleteBudget", data: { category: cat } });
@@ -232,8 +315,9 @@
   function pushCategories(cats) {
     var promises = Object.keys(cats).map(function (name) {
       var entry = cats[name] || {};
-      return Supabase.upsertCategory(name, entry.color, entry.keywords).catch(function () {
+      return Supabase.upsertCategory(name, entry.color, entry.keywords).then(recordSuccess, function (err) {
         enqueue({ type: "upsertCat", data: { name: name, color: entry.color, keywords: entry.keywords } });
+        recordError(err);
       });
     });
     return Promise.all(promises);
@@ -241,8 +325,9 @@
 
   function deleteCategoryRemote(name) {
     if (enabled && online) {
-      return Supabase.deleteCategory(name).catch(function () {
+      return Supabase.deleteCategory(name).then(recordSuccess, function (err) {
         enqueue({ type: "deleteCat", data: { name: name } });
+        recordError(err);
       });
     } else {
       enqueue({ type: "deleteCat", data: { name: name } });
@@ -255,31 +340,66 @@
     if (!enabled || !online) return Promise.resolve();
     return Promise.all([
       Supabase.fetchTransactions().then(function (remoteTxs) {
-        // Merge: remote wins if newer (last-write-wins by row id).
-        var localTxs = loadTransactions();
-        var merged = mergeTransactions(localTxs, remoteTxs);
-        localSet(KEYS.tx + username, JSON.stringify(merged));
-      }).catch(function () { /* ignore pull errors */ }),
+        var result = mergeTransactions(loadTransactions(), remoteTxs);
+        localSet(KEYS.tx + username, JSON.stringify(result.merged));
+        recordSuccess();
+        if (result.unsynced.length) return pushTransactions(result.unsynced);
+      }).catch(recordError),
       Supabase.fetchBudgets().then(function (remoteBudgets) {
         localSet(KEYS.budget + username, JSON.stringify(remoteBudgets));
-      }).catch(function () { /* ignore */ }),
+      }).catch(recordError),
       Supabase.fetchCategories().then(function (remoteCats) {
         localSet(KEYS.cat + username, JSON.stringify(remoteCats));
-      }).catch(function () { /* ignore */ })
+      }).catch(recordError)
     ]).then(function () {
       notifyStatus();
     });
   }
 
-  // Merge local + remote transactions.  Remote wins on conflict (by id).
+  // Merge local + remote transactions.  Remote wins on conflict (by id),
+  // except for rows with a queued local edit.  Returns the merged list and
+  // the local-only rows that still need uploading.
   function mergeTransactions(localTxs, remoteTxs) {
+    var synced = loadIdSet(KEYS.synced);
+    var deleted = loadIdSet(KEYS.deleted);
+    var queuedEdits = {};
+    pendingQueue.forEach(function (item) {
+      if (item.type === "upsertTx") queuedEdits[item.data.id] = true;
+    });
+
     var map = {};
-    localTxs.forEach(function (t) { map[t.id] = t; });
-    remoteTxs.forEach(function (t) { map[t.id] = t; }); // remote overwrites
-    return Object.keys(map).map(function (id) { return map[id]; })
+    var remoteIds = {};
+    remoteTxs.forEach(function (t) {
+      remoteIds[t.id] = true;
+      if (!deleted[t.id]) map[t.id] = t;
+    });
+    var unsynced = [];
+    localTxs.forEach(function (t) {
+      if (remoteIds[t.id]) {
+        if (queuedEdits[t.id]) map[t.id] = t;
+      } else if (!synced[t.id] || queuedEdits[t.id]) {
+        // Never reached the server (or edit still queued): keep it.
+        map[t.id] = t;
+        if (!queuedEdits[t.id]) unsynced.push(t);
+      }
+      // Otherwise it was synced before and is now gone: deleted elsewhere.
+    });
+
+    // What the server holds is, by definition, synced.  Tombstones the
+    // server no longer has are done.
+    var nextSynced = {};
+    Object.keys(remoteIds).forEach(function (id) { nextSynced[id] = true; });
+    saveIdSet(KEYS.synced, nextSynced);
+    Object.keys(deleted).forEach(function (id) {
+      if (!remoteIds[id]) delete deleted[id];
+    });
+    saveIdSet(KEYS.deleted, deleted);
+
+    var merged = Object.keys(map).map(function (id) { return map[id]; })
       .sort(function (a, b) {
         return (b.date || "").localeCompare(a.date || "");
       });
+    return { merged: merged, unsynced: unsynced };
   }
 
   // ---- Offline queue -----------------------------------------------------
@@ -288,39 +408,61 @@
     try {
       localStorage.setItem(KEYS.queue + username, JSON.stringify(pendingQueue));
     } catch (e) { /* ignore */ }
+    notifyStatus();
   }
 
   function flushQueue() {
-    if (pendingQueue.length === 0) return;
+    if (pendingQueue.length === 0) return Promise.resolve();
     var queue = pendingQueue.slice();
     pendingQueue = [];
     localSet(KEYS.queue + username, "[]");
+    lastError = null;
 
+    // Collapse queued transaction upserts into one batched request
+    // (last edit per id wins).
+    var upserts = {};
+    var others = [];
     queue.forEach(function (item) {
+      if (item.type === "upsertTx") upserts[item.data.id] = item.data;
+      else others.push(item);
+    });
+    var txs = Object.keys(upserts).map(function (id) { return upserts[id]; });
+
+    var jobs = others.map(function (item) {
+      var run;
       switch (item.type) {
-        case "upsertTx":
-          Supabase.upsertTransaction(item.data).catch(function () { enqueue(item); });
-          break;
         case "deleteTx":
-          Supabase.deleteTransaction(item.data.id).catch(function () { enqueue(item); });
+          run = Supabase.deleteTransaction(item.data.id).then(function () {
+            confirmDeleted([item.data.id]);
+          });
           break;
         case "clearAllTx":
-          Supabase.deleteAllTransactions().catch(function () { enqueue(item); });
+          run = Supabase.deleteAllTransactions().then(function () {
+            confirmDeleted(item.data.ids || []);
+          });
           break;
         case "upsertBudget":
-          Supabase.upsertBudget(item.data.category, item.data.amount).catch(function () { enqueue(item); });
+          run = Supabase.upsertBudget(item.data.category, item.data.amount);
           break;
         case "deleteBudget":
-          Supabase.deleteBudget(item.data.category).catch(function () { enqueue(item); });
+          run = Supabase.deleteBudget(item.data.category);
           break;
         case "upsertCat":
-          Supabase.upsertCategory(item.data.name, item.data.color, item.data.keywords).catch(function () { enqueue(item); });
+          run = Supabase.upsertCategory(item.data.name, item.data.color, item.data.keywords);
           break;
         case "deleteCat":
-          Supabase.deleteCategory(item.data.name).catch(function () { enqueue(item); });
+          run = Supabase.deleteCategory(item.data.name);
           break;
+        default:
+          return Promise.resolve();
       }
+      return run.catch(function (err) {
+        enqueue(item);
+        recordError(err);
+      });
     });
+    if (txs.length) jobs.push(pushTransactions(txs));
+    return Promise.all(jobs).then(notifyStatus);
   }
 
   // ---- Export ------------------------------------------------------------
@@ -328,6 +470,8 @@
     init: init,
     stop: stop,
     getStatus: getStatus,
+    getPendingCount: getPendingCount,
+    getLastError: getLastError,
     onStatusChange: onStatusChange,
     // Transactions
     loadTransactions: loadTransactions,
@@ -342,7 +486,8 @@
     loadCategories: loadCategories,
     saveCategories: saveCategories,
     deleteCategoryRemote: deleteCategoryRemote,
-    // Pull
-    pullAll: pullAll
+    // Pull / queue
+    pullAll: pullAll,
+    flushQueue: flushQueue
   };
 })(typeof self !== "undefined" ? self : this);

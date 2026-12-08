@@ -1688,14 +1688,22 @@
     if (!indicator) return;
     var icons = {
       synced:  { icon: "☁️", label: "Synced",  cls: "bg-emerald-100 text-emerald-700" },
+      pending: { icon: "⏳", label: "Syncing", cls: "bg-sky-100 text-sky-700" },
+      error:   { icon: "⚠️", label: "Sync error", cls: "bg-rose-100 text-rose-700" },
       offline: { icon: "📡", label: "Offline", cls: "bg-amber-100 text-amber-700" },
       local:   { icon: "💾", label: "Local",   cls: "bg-slate-100 text-slate-500" }
     };
     var s = icons[status] || icons.local;
+    var pending = Sync && Sync.getPendingCount ? Sync.getPendingCount() : 0;
+    var label = pending > 0 && status !== "synced" ? s.label + " (" + pending + ")" : s.label;
     indicator.className = "flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold " + s.cls;
-    indicator.innerHTML = '<span>' + s.icon + '</span><span>' + s.label + '</span>';
+    indicator.innerHTML = '<span>' + s.icon + '</span><span>' + escapeHtml(label) + '</span>';
     indicator.title = status === "synced"
       ? "Data is synced with Supabase"
+      : status === "error"
+      ? "Sync failed: " + Sync.getLastError() + " — " + pending + " change(s) waiting to retry"
+      : status === "pending"
+      ? pending + " change(s) waiting to sync"
       : status === "offline"
       ? "Offline — changes will sync when back online"
       : "Local mode — no Supabase configured";

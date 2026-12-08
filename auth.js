@@ -142,7 +142,9 @@
       if (sbResult.error && /already|exists|registered/i.test(sbResult.error)) {
         return { ok: false, error: "That username is already taken." };
       }
-      // Otherwise fall through to local registration.
+      // Report any other failure rather than silently creating a
+      // local-only account that would never sync.
+      return { ok: false, error: sbResult.error || "Could not create account. Please try again." };
     }
 
     // Local fallback.
