@@ -1,11 +1,15 @@
 /*
  * Service worker for Smart Expense Tracker.
  *
- * Strategy: cache-first for the app shell (static files), network-first for
- * everything else. The app is fully client-side and stores data in
- * LocalStorage, so once the shell is cached it works offline indefinitely.
+ * Strategy: network-first for every same-origin GET. Online users always
+ * get the files just deployed; the cache is only the offline fallback.
+ * (Cache-first served the previous deploy's files, including config.js,
+ * until a second reload.)
+ *
+ * Bump CACHE when the list of shell files changes; old caches are deleted
+ * on activate.
  */
-var CACHE = "smart-expense-tracker-v1";
+var CACHE = "smart-expense-tracker-v2";
 var SHELL = [
   "./",
   "./index.html",
@@ -14,6 +18,9 @@ var SHELL = [
   "./auth.js",
   "./i18n.js",
   "./theme.js",
+  "./supabase.js",
+  "./sync.js",
+  "./config.js",
   "./manifest.json",
   "./icon.svg"
 ];
@@ -21,7 +28,8 @@ var SHELL = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      // Use addAll but tolerate individual failures (e.g. offline install).
+      // Tolerate individual failures (offline install, or no config.js in
+      // local-only mode).
       return Promise.all(
         SHELL.map(function (url) {
           return cache.add(url).catch(function () { /* ignore */ });
@@ -50,36 +58,23 @@ self.addEventListener("fetch", function (event) {
   var req = event.request;
   if (req.method !== "GET") return;
 
-  // Never cache the Tailwind CDN or cross-origin requests — let them go to
-  // the network (the app still works offline without them because Tailwind
-  // is only used for styling; the markup degrades gracefully).
+  // Leave cross-origin requests (Tailwind CDN, Supabase) to the browser.
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cache-first for same-origin GETs.
   event.respondWith(
-    caches.match(req).then(function (cached) {
-      if (cached) {
-        // Refresh cache in the background.
-        fetch(req).then(function (resp) {
-          if (resp && resp.status === 200) {
-            caches.open(CACHE).then(function (cache) { cache.put(req, resp); });
-          }
-        }).catch(function () { /* offline — keep cached version */ });
-        return cached;
-      }
-      // Not in cache — try network, then cache the response.
-      return fetch(req).then(function (resp) {
-        if (!resp || resp.status !== 200 || resp.type === "opaque") return resp;
+    fetch(req).then(function (resp) {
+      if (resp && resp.status === 200 && resp.type === "basic") {
         var copy = resp.clone();
         caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
-        return resp;
-      }).catch(function () {
-        // Offline and not cached — for navigation requests, fall back to
-        // index.html so the app shell still loads.
-        if (req.mode === "navigate") {
-          return caches.match("./index.html");
-        }
+      }
+      return resp;
+    }).catch(function () {
+      // Offline: serve the last copy we saw, falling back to the app shell
+      // for page navigations.
+      return caches.match(req).then(function (cached) {
+        if (cached) return cached;
+        if (req.mode === "navigate") return caches.match("./index.html");
         return new Response("Offline", { status: 503, statusText: "Offline" });
       });
     })
