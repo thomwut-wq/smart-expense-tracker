@@ -312,11 +312,17 @@
     return "Other";
   }
 
+  // An amount ("120", "1,250.50", "5k") or a date ("2024-01-15",
+  // "15/01/2024"): left out of the description. Store names that contain
+  // digits, such as "7-11" or "7-eleven", are not either and are kept.
+  var AMOUNT_WORD = /^\d[\d,]*(?:\.\d+)?[km]?$/;
+  var DATE_WORD = /^\d{1,4}[-\/]\d{1,2}[-\/]\d{1,4}$/;
+
   // Build a readable description from the remaining meaningful words.
   function buildDescription(words) {
     var verbs = INCOME_VERBS.concat(EXPENSE_VERBS);
     var kept = words.filter(function (w) {
-      if (/^\d/.test(w)) return false; // numbers / amounts
+      if (AMOUNT_WORD.test(w) || DATE_WORD.test(w)) return false;
       if (verbs.indexOf(w) !== -1) return false;
       if (FILLER_WORDS.indexOf(w) !== -1) return false;
       return w.length > 0;
@@ -350,7 +356,16 @@
     var category = detectCategory(words, detectedType || "expense");
     var type = detectedType || (category === "Income" ? "income" : "expense");
     var date = detectDate(text, words);
-    var description = buildDescription(words);
+    // For the description, keep "-" and "/" inside a word so "7-11" and
+    // "t-shirt" stay whole. Type and category above use the split words, so
+    // "t-shirt" still matches the keyword "shirt".
+    var descriptionWords = text
+      .toLowerCase()
+      .replace(/[^\w\s.,\-\/฀-๿]/g, " ")
+      .split(/\s+/)
+      .map(function (w) { return w.replace(/^[-\/]+|[-\/]+$/g, ""); })
+      .filter(Boolean);
+    var description = buildDescription(descriptionWords);
 
     return {
       type: type,
