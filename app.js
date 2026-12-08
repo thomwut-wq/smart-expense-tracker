@@ -368,7 +368,7 @@
   function renderTrendChart() {
     var container = el("trendChart");
     if (state.transactions.length === 0) {
-      container.innerHTML = '<p class="text-sm text-muted-2">' + t("noTransactionsYet") + '</p>';
+      container.innerHTML = '<p class="text-sm text-muted">' + t("noTransactionsYet") + '</p>';
       return;
     }
 
@@ -387,7 +387,7 @@
 
     var days = Object.keys(byDay).sort();
     if (days.length === 0) {
-      container.innerHTML = '<p class="text-sm text-muted-2">' + t("noTransactionsYet") + '</p>';
+      container.innerHTML = '<p class="text-sm text-muted">' + t("noTransactionsYet") + '</p>';
       return;
     }
 
@@ -430,7 +430,7 @@
         (W - padR) + '" y2="' + y.toFixed(1) +
         '" class="stroke-line" stroke-width="1" />';
       gridLines += '<text x="' + (padL - 8) + '" y="' + (y + 3).toFixed(1) +
-        '" text-anchor="end" font-size="10" class="fill-muted-2">' +
+        '" text-anchor="end" font-size="10" class="fill-muted">' +
         formatMoney(v) + '</text>';
     });
 
@@ -442,7 +442,7 @@
       var x = xFor(i);
       var label = formatShortDate(k);
       xLabels += '<text x="' + x.toFixed(1) + '" y="' + (H - 8) +
-        '" text-anchor="middle" font-size="10" class="fill-muted-2">' +
+        '" text-anchor="middle" font-size="10" class="fill-muted">' +
         escapeHtml(label) + '</text>';
     });
 
@@ -561,7 +561,7 @@
     }
     var up = pct > 0;
     // positiveIsGood: true → up is green; false → up is red.
-    var color = (up === positiveIsGood) ? "text-positive-600" : "text-negative-600";
+    var color = (up === positiveIsGood) ? "text-positive-700" : "text-negative-700";
     var arrow = up ? "▲" : "▼";
     deltaEl.textContent = arrow + " " + Math.abs(pct).toFixed(1) + "% " + t("vsPrev");
     deltaEl.className = "text-xs font-bold " + color;
@@ -577,9 +577,9 @@
     var monthTab = el("reportTabMonth");
     if (report.period === "week") {
       weekTab.className = "flex-1 rounded-xl bg-surface px-4 py-2 text-ink shadow-soft transition sm:flex-none";
-      monthTab.className = "flex-1 rounded-xl px-4 py-2 text-muted-2 transition sm:flex-none";
+      monthTab.className = "flex-1 rounded-xl px-4 py-2 text-muted transition sm:flex-none";
     } else {
-      weekTab.className = "flex-1 rounded-xl px-4 py-2 text-muted-2 transition sm:flex-none";
+      weekTab.className = "flex-1 rounded-xl px-4 py-2 text-muted transition sm:flex-none";
       monthTab.className = "flex-1 rounded-xl bg-surface px-4 py-2 text-ink shadow-soft transition sm:flex-none";
     }
 
@@ -591,7 +591,7 @@
     var balEl = el("reportBalance");
     balEl.textContent = formatMoney(cur.balance);
     balEl.className = "mt-2 text-2xl font-extrabold " +
-      (cur.balance < 0 ? "text-negative-600" : "text-ink");
+      (cur.balance < 0 ? "text-negative-700" : "text-ink");
 
     // Deltas: income up = good, expense up = bad, balance up = good.
     renderDelta("reportIncomeDelta", cur.income, prev.income, true);
@@ -612,7 +612,7 @@
     });
     var topContainer = el("reportTopCategories");
     if (cats.length === 0 || grand === 0) {
-      topContainer.innerHTML = '<p class="text-sm text-muted-2">' + t("noExpensesPeriod") + '</p>';
+      topContainer.innerHTML = '<p class="text-sm text-muted">' + t("noExpensesPeriod") + '</p>';
       return;
     }
     topContainer.innerHTML = cats.slice(0, 5).map(function (cat) {
@@ -805,7 +805,7 @@
   function showImportHint(message, ok) {
     var hint = el("importHint");
     hint.textContent = message;
-    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-700" : "text-negative-700");
     hint.classList.remove("hidden");
   }
 
@@ -865,7 +865,7 @@
     var cats = Object.keys(state.budgets);
     if (cats.length === 0) {
       container.innerHTML =
-        '<p class="text-sm text-muted-2">' + t("noBudgets") + '</p>';
+        '<p class="text-sm text-muted">' + t("noBudgets") + '</p>';
       return;
     }
     var spend = currentMonthSpendByCategory();
@@ -878,15 +878,15 @@
       if (pct >= 100) {
         color = "rgb(var(--negative-500))";
         statusText = t("overBudget");
-        statusClass = "text-negative-600";
+        statusClass = "text-negative-700";
       } else if (pct >= 80) {
         color = "rgb(var(--warning-500))";
         statusText = t("nearLimit");
-        statusClass = "text-warning-600";
+        statusClass = "text-warning-700";
       } else {
         color = "rgb(var(--positive-500))";
         statusText = t("onTrack");
-        statusClass = "text-positive-600";
+        statusClass = "text-positive-700";
       }
       var catColor = CATEGORY_COLORS[cat] || "#64748b";
       return (
@@ -906,7 +906,7 @@
             '<span class="font-medium">' + t("limit") + ' ' + formatMoney(limit) + ' (' + pct.toFixed(0) + '%)</span>' +
           '</div>' +
           '<div class="mt-2.5 text-right">' +
-            '<button data-cat="' + escapeHtml(cat) + '" class="budget-del rounded-lg bg-negative-50 px-3 py-1.5 text-xs font-bold text-negative-500 transition hover:bg-negative-100">' + t("remove") + '</button>' +
+            '<button data-cat="' + escapeHtml(cat) + '" class="budget-del rounded-lg bg-negative-50 px-3 py-1.5 text-xs font-bold text-negative-700 transition hover:bg-negative-100">' + t("remove") + '</button>' +
           '</div>' +
         '</div>'
       );
@@ -926,7 +926,7 @@
   function showBudgetHint(message, ok) {
     var hint = el("budgetHint");
     hint.textContent = message;
-    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-700" : "text-negative-700");
     hint.classList.remove("hidden");
   }
 
@@ -956,7 +956,7 @@
   function showCatHint(message, ok) {
     var hint = el("catHint");
     hint.textContent = message;
-    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-700" : "text-negative-700");
     hint.classList.remove("hidden");
   }
 
@@ -965,7 +965,7 @@
     var names = Object.keys(customCategories).sort();
     if (names.length === 0) {
       container.innerHTML =
-        '<p class="text-sm text-muted-2">' + t("noCustomCategories") + '</p>';
+        '<p class="text-sm text-muted">' + t("noCustomCategories") + '</p>';
       return;
     }
     container.innerHTML = names.map(function (name) {
@@ -978,12 +978,12 @@
             '<span class="inline-block h-4 w-4 shrink-0 rounded-full ring-2 ring-surface shadow-sm" style="background:' + color + '"></span>' +
             '<div class="min-w-0">' +
               '<p class="truncate text-sm font-bold text-ink-2">' + escapeHtml(name) + '</p>' +
-              '<p class="truncate text-xs text-muted-2">' + escapeHtml(kws || t("noKeywords")) + '</p>' +
+              '<p class="truncate text-xs text-muted">' + escapeHtml(kws || t("noKeywords")) + '</p>' +
             '</div>' +
           '</div>' +
           '<div class="flex shrink-0 items-center gap-1.5">' +
-            '<button data-edit="' + escapeHtml(name) + '" class="cat-edit rounded-lg bg-accent-50 px-2.5 py-1.5 text-xs font-bold text-accent-600 transition hover:bg-accent-100">' + t("edit") + '</button>' +
-            '<button data-del="' + escapeHtml(name) + '" class="cat-del rounded-lg bg-negative-50 px-2.5 py-1.5 text-xs font-bold text-negative-500 transition hover:bg-negative-100">' + t("delete") + '</button>' +
+            '<button data-edit="' + escapeHtml(name) + '" class="cat-edit rounded-lg bg-accent-50 px-2.5 py-1.5 text-xs font-bold text-accent-fg transition hover:bg-accent-100">' + t("edit") + '</button>' +
+            '<button data-del="' + escapeHtml(name) + '" class="cat-del rounded-lg bg-negative-50 px-2.5 py-1.5 text-xs font-bold text-negative-700 transition hover:bg-negative-100">' + t("delete") + '</button>' +
           '</div>' +
         '</div>'
       );
@@ -1080,7 +1080,7 @@
     var balanceEl = el("balance");
     balanceEl.textContent = formatMoney(balance);
     balanceEl.className = "mt-3 text-3xl font-extrabold tracking-tight " +
-      (balance < 0 ? "text-negative-600" : "text-accent-600");
+      (balance < 0 ? "text-negative-700" : "text-accent-fg");
   }
 
   function renderChart() {
@@ -1098,7 +1098,7 @@
     });
 
     if (cats.length === 0 || grand === 0) {
-      container.innerHTML = '<p class="text-sm text-muted-2">' + t("noExpensesYet") + '</p>';
+      container.innerHTML = '<p class="text-sm text-muted">' + t("noExpensesYet") + '</p>';
       return;
     }
 
@@ -1191,7 +1191,7 @@
     body.innerHTML = visible.map(function (t) {
       var isIncome = t.type === "income";
       var sign = isIncome ? "+" : "-";
-      var amtClass = isIncome ? "text-positive-600" : "text-negative-600";
+      var amtClass = isIncome ? "text-positive-700" : "text-negative-700";
       var color = CATEGORY_COLORS[t.category] || "#64748b";
       return (
         // The row stays a plain table row so screen readers can read its
@@ -1253,7 +1253,7 @@
   function showHint(message, ok) {
     var hint = el("smartHint");
     hint.textContent = message;
-    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-700" : "text-negative-700");
     hint.classList.remove("hidden");
   }
 
@@ -1430,7 +1430,7 @@
   function showAuthMessage(message, ok) {
     var msg = el("authMessage");
     msg.textContent = message;
-    msg.className = "mt-4 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
+    msg.className = "mt-4 text-xs font-medium " + (ok ? "text-positive-700" : "text-negative-700");
     msg.classList.remove("hidden");
   }
 
@@ -1446,13 +1446,13 @@
     var signinForm = el("signinForm");
     var registerForm = el("registerForm");
     if (tab === "register") {
-      signinTab.className = "flex-1 rounded-xl px-3 py-2.5 text-muted-2 transition";
+      signinTab.className = "flex-1 rounded-xl px-3 py-2.5 text-muted transition";
       registerTab.className = "flex-1 rounded-xl bg-surface px-3 py-2.5 text-accent-700 shadow-soft transition";
       signinForm.classList.add("hidden");
       registerForm.classList.remove("hidden");
     } else {
       signinTab.className = "flex-1 rounded-xl bg-surface px-3 py-2.5 text-accent-700 shadow-soft transition";
-      registerTab.className = "flex-1 rounded-xl px-3 py-2.5 text-muted-2 transition";
+      registerTab.className = "flex-1 rounded-xl px-3 py-2.5 text-muted transition";
       signinForm.classList.remove("hidden");
       registerForm.classList.add("hidden");
     }
@@ -1668,7 +1668,7 @@
   function showAuthMessage(message, ok) {
     var msg = el("authMessage");
     msg.textContent = message;
-    msg.className = "mt-4 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
+    msg.className = "mt-4 text-xs font-medium " + (ok ? "text-positive-700" : "text-negative-700");
     msg.classList.remove("hidden");
   }
 
@@ -1722,7 +1722,7 @@
       var isActive = id === active;
       html +=
         '<button data-theme="' + id + '" class="theme-option flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ' +
-          (isActive ? "bg-accent-50 font-bold text-accent-600" : "text-ink-4 hover:bg-sunken") + '">' +
+          (isActive ? "bg-accent-50 font-bold text-accent-fg" : "text-ink-4 hover:bg-sunken") + '">' +
           '<span class="inline-block h-5 w-5 shrink-0 rounded-full ring-2 ring-surface shadow-sm" style="background:' + th.colors[600] + '"></span>' +
           '<span>' + escapeHtml(label) + '</span>' +
           (isActive ? '<svg class="ml-auto h-4 w-4" viewBox="0 0 16 16" fill="none"><path d="M3.5 8L6.5 11L12.5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') +
@@ -1765,10 +1765,10 @@
     Array.prototype.forEach.call(document.querySelectorAll(".app-tab"), function (btn) {
       var isActive = btn.getAttribute("data-tab") === tab;
       btn.classList.toggle("border-accent-600", isActive);
-      btn.classList.toggle("text-accent-600", isActive);
+      btn.classList.toggle("text-accent-fg", isActive);
       btn.classList.toggle("font-bold", isActive);
       btn.classList.toggle("border-transparent", !isActive);
-      btn.classList.toggle("text-muted-2", !isActive);
+      btn.classList.toggle("text-muted", !isActive);
       btn.classList.toggle("font-medium", !isActive);
     });
     // Re-render the active tab's dynamic content.

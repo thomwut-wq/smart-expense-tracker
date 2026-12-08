@@ -24,7 +24,9 @@
   var STORAGE_KEY = "smart-expense-tracker:theme";
 
   // Each theme defines an accent palette (50–800), a partner hue for
-  // two-colour gradients, and the header gradient.
+  // two-colour gradients, and the header gradient. fg is the shade used for
+  // accent text and solid the shade under white button text: the lightest
+  // of 600/700/800 that reaches 4.5:1 (contrast.test.js checks them).
   var THEMES = {
     indigo: {
       label: "Indigo",
@@ -34,7 +36,9 @@
         500: "#6366f1", 600: "#4f46e5", 700: "#4338ca", 800: "#3730a3"
       },
       // Partner hue (violet) for two-colour gradients.
-      partner: { 50: "#f5f3ff", 500: "#8b5cf6", 600: "#7c3aed", 700: "#6d28d9" },
+      partner: { 50: "#f5f3ff", 500: "#8b5cf6", 600: "#7c3aed", 700: "#6d28d9", solid: 600 },
+      fg: 600,
+      solid: 600,
       gradient: ["#4f46e5", "#6366f1"]
     },
     emerald: {
@@ -45,7 +49,9 @@
         500: "#10b981", 600: "#059669", 700: "#047857", 800: "#065f46"
       },
       // Partner hue (teal) for two-colour gradients.
-      partner: { 50: "#f0fdfa", 500: "#14b8a6", 600: "#0d9488", 700: "#0f766e" },
+      partner: { 50: "#f0fdfa", 500: "#14b8a6", 600: "#0d9488", 700: "#0f766e", solid: 700 },
+      fg: 700,
+      solid: 700,
       gradient: ["#059669", "#10b981"]
     },
     rose: {
@@ -56,7 +62,9 @@
         500: "#f43f5e", 600: "#e11d48", 700: "#be123c", 800: "#9f1239"
       },
       // Partner hue (pink) for two-colour gradients.
-      partner: { 50: "#fdf2f8", 500: "#ec4899", 600: "#db2777", 700: "#be185d" },
+      partner: { 50: "#fdf2f8", 500: "#ec4899", 600: "#db2777", 700: "#be185d", solid: 600 },
+      fg: 700,
+      solid: 600,
       gradient: ["#e11d48", "#f43f5e"]
     },
     amber: {
@@ -67,7 +75,9 @@
         500: "#f59e0b", 600: "#d97706", 700: "#b45309", 800: "#92400e"
       },
       // Partner hue (orange) for two-colour gradients.
-      partner: { 50: "#fff7ed", 500: "#f97316", 600: "#ea580c", 700: "#c2410c" },
+      partner: { 50: "#fff7ed", 500: "#f97316", 600: "#ea580c", 700: "#c2410c", solid: 700 },
+      fg: 700,
+      solid: 700,
       gradient: ["#d97706", "#f59e0b"]
     },
     sky: {
@@ -78,7 +88,9 @@
         500: "#0ea5e9", 600: "#0284c7", 700: "#0369a1", 800: "#075985"
       },
       // Partner hue (cyan) for two-colour gradients.
-      partner: { 50: "#ecfeff", 500: "#06b6d4", 600: "#0891b2", 700: "#0e7490" },
+      partner: { 50: "#ecfeff", 500: "#06b6d4", 600: "#0891b2", 700: "#0e7490", solid: 700 },
+      fg: 700,
+      solid: 700,
       gradient: ["#0284c7", "#0ea5e9"]
     },
     violet: {
@@ -89,7 +101,9 @@
         500: "#8b5cf6", 600: "#7c3aed", 700: "#6d28d9", 800: "#5b21b6"
       },
       // Partner hue (purple) for two-colour gradients.
-      partner: { 50: "#faf5ff", 500: "#a855f7", 600: "#9333ea", 700: "#7e22ce" },
+      partner: { 50: "#faf5ff", 500: "#a855f7", 600: "#9333ea", 700: "#7e22ce", solid: 600 },
+      fg: 600,
+      solid: 600,
       gradient: ["#7c3aed", "#a855f7", "#d946ef"]
     },
     teal: {
@@ -100,7 +114,9 @@
         500: "#14b8a6", 600: "#0d9488", 700: "#0f766e", 800: "#115e59"
       },
       // Partner hue (cyan) for two-colour gradients.
-      partner: { 50: "#ecfeff", 500: "#06b6d4", 600: "#0891b2", 700: "#0e7490" },
+      partner: { 50: "#ecfeff", 500: "#06b6d4", 600: "#0891b2", 700: "#0e7490", solid: 700 },
+      fg: 700,
+      solid: 700,
       gradient: ["#0d9488", "#14b8a6"]
     },
     slate: {
@@ -111,7 +127,9 @@
         500: "#64748b", 600: "#475569", 700: "#334155", 800: "#1e293b"
       },
       // Partner hue (gray) for two-colour gradients.
-      partner: { 50: "#f9fafb", 500: "#6b7280", 600: "#4b5563", 700: "#374151" },
+      partner: { 50: "#f9fafb", 500: "#6b7280", 600: "#4b5563", 700: "#374151", solid: 600 },
+      fg: 600,
+      solid: 600,
       gradient: ["#475569", "#64748b"]
     }
   };
@@ -139,6 +157,19 @@
     }).join(" ");
   }
 
+  // WCAG contrast ratio between two hex colours (1 to 21).
+  function luminance(hex) {
+    var c = hexToChannels(hex).split(" ").map(function (v) {
+      v = Number(v) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(a, b) {
+    var la = luminance(a), lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
   function get() { return current; }
 
   function set(id) {
@@ -159,7 +190,12 @@
     var root = document.documentElement;
     var k;
     for (k in c) root.style.setProperty("--accent-" + k, hexToChannels(c[k]));
-    for (k in theme.partner) root.style.setProperty("--accent2-" + k, hexToChannels(theme.partner[k]));
+    for (k in theme.partner) {
+      if (k !== "solid") root.style.setProperty("--accent2-" + k, hexToChannels(theme.partner[k]));
+    }
+    root.style.setProperty("--accent-fg", hexToChannels(c[theme.fg]));
+    root.style.setProperty("--accent-solid", hexToChannels(c[theme.solid]));
+    root.style.setProperty("--accent2-solid", hexToChannels(theme.partner[theme.partner.solid]));
     root.style.setProperty("--canvas", overWhite(c[50], 0.3));
 
     // Do not write tailwind.config here. The Tailwind Play CDN rebuilds all
@@ -190,6 +226,8 @@
 
   return {
     hexToChannels: hexToChannels,
+    overWhite: overWhite,
+    contrast: contrast,
     get: get,
     set: set,
     apply: apply,

@@ -69,3 +69,13 @@ test("the stored theme is applied as soon as theme.js loads", () => {
   const { styleProps } = loadTheme("rose");
   assert.strictEqual(styleProps["--accent-600"], "225 29 72");
 });
+
+test("a theme writes its contrast-checked text and button shades", () => {
+  const { Theme, styleProps } = loadTheme();
+  Theme.set("emerald");
+  assert.strictEqual(styleProps["--accent-fg"], "4 120 87");
+  assert.strictEqual(styleProps["--accent-solid"], "4 120 87");
+  assert.strictEqual(styleProps["--accent2-solid"], "15 118 110");
+  Theme.set("violet");
+  assert.strictEqual(styleProps["--accent-fg"], "124 58 237");
+});
