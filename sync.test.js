@@ -308,3 +308,12 @@ test("H: status shows error with pending count after a failed write", async () =
   assert.strictEqual(app.Sync.getStatus(), "synced");
   assert.strictEqual(app.Sync.getPendingCount(), 0);
 });
+
+test("sign-up uses a reserved .invalid email domain that can never receive mail", async () => {
+  const server = fakeServer();
+  const app = loadApp(server);
+  const r = await app.ExpenseAuth.register("Bob", "secret123");
+  assert.strictEqual(r.ok, true);
+  const signup = server.calls.find((c) => c.path === "/auth/v1/signup");
+  assert.strictEqual(signup.body.email, "bob@smart-expense-tracker.invalid");
+});

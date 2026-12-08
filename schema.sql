@@ -17,14 +17,14 @@ create table if not exists public.smart_expense_tracker_profiles (
 
 -- Auto-create a profile row when this app signs a user up. auth.users is
 -- shared with other apps, so only act on this app's synthetic emails
--- (username@expense-tracker.app, see syntheticEmail() in supabase.js).
+-- (username@smart-expense-tracker.invalid, see EMAIL_DOMAIN in supabase.js).
 create or replace function public.smart_expense_tracker_handle_new_user()
 returns trigger
 language plpgsql
 security definer set search_path = public
 as $$
 begin
-  if new.email like '%@expense-tracker.app' then
+  if new.email like '%@smart-expense-tracker.invalid' then
     insert into public.smart_expense_tracker_profiles (id, username)
     values (new.id, coalesce(new.raw_user_meta_data->>'username', new.email))
     on conflict (id) do nothing;

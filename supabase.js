@@ -143,9 +143,13 @@
 
   // ---- Auth --------------------------------------------------------------
   // Supabase Auth uses email.  We create a synthetic email:
-  //   username → username@expense-tracker.app
+  //   username → username@smart-expense-tracker.invalid
+  // .invalid is reserved (RFC 2606), so no one can own the domain and any
+  // mail Supabase tries to send can never be delivered to a real inbox.
+  // schema.sql matches on this domain; change both together.
+  var EMAIL_DOMAIN = "smart-expense-tracker.invalid";
   function syntheticEmail(username) {
-    return String(username).trim().toLowerCase() + "@expense-tracker.app";
+    return String(username).trim().toLowerCase() + "@" + EMAIL_DOMAIN;
   }
 
   function signUp(username, password) {
