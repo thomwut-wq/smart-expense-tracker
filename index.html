@@ -16,8 +16,10 @@
   <meta name="mobile-web-app-capable" content="yes" />
 
   <link rel="stylesheet" href="tokens.css" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- theme.js first: it sets the mode and theme colours before anything
+       paints, so a slow CDN cannot show a light page to a dark-mode user. -->
   <script src="theme.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script>
     // Semantic colour tokens (values in tokens.css and theme.js). Set once,
     // here: never write tailwind.config again (see theme.js apply()).
@@ -198,22 +200,22 @@
             </div>
             <!-- Appearance: Auto (follow the system) / Light / Dark -->
             <div class="relative">
-              <button id="modeToggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="modeMenu"
+              <button id="modeToggle" type="button" aria-expanded="false" aria-controls="modeMenu"
                 class="flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95">
                 <span id="modeIcon" aria-hidden="true">🖥️</span>
                 <span id="modeLabel" class="sr-only lg:not-sr-only">Auto</span>
                 <svg class="h-3 w-3 opacity-70" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
-              <div id="modeMenu" role="menu" aria-labelledby="modeToggle" class="hidden absolute left-0 top-full z-50 mt-2 w-44 lg:left-auto lg:right-0 rounded-2xl bg-surface p-2 shadow-float ring-1 ring-subtle">
-                <button type="button" role="menuitemradio" data-mode="auto" aria-checked="false"
+              <div id="modeMenu" class="hidden absolute left-0 top-full z-50 mt-2 w-44 lg:left-auto lg:right-0 rounded-2xl bg-surface p-2 shadow-float ring-1 ring-subtle">
+                <button type="button" data-mode="auto" aria-pressed="false"
                   class="mode-option flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-4 transition hover:bg-sunken">
                   <span aria-hidden="true">🖥️</span><span data-i18n="modeAuto">Auto</span>
                 </button>
-                <button type="button" role="menuitemradio" data-mode="light" aria-checked="false"
+                <button type="button" data-mode="light" aria-pressed="false"
                   class="mode-option flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-4 transition hover:bg-sunken">
                   <span aria-hidden="true">☀️</span><span data-i18n="modeLight">Light</span>
                 </button>
-                <button type="button" role="menuitemradio" data-mode="dark" aria-checked="false"
+                <button type="button" data-mode="dark" aria-pressed="false"
                   class="mode-option flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-4 transition hover:bg-sunken">
                   <span aria-hidden="true">🌙</span><span data-i18n="modeDark">Dark</span>
                 </button>

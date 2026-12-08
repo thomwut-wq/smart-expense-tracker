@@ -74,10 +74,28 @@ test("the appearance strings exist in English and Thai", () => {
   }
 });
 
-test("the header has a mode menu with Auto, Light and Dark", () => {
+test("the header has a mode picker with Auto, Light and Dark", () => {
   const html = read("index.html");
-  assert.match(html, /id="modeToggle"[^>]*aria-haspopup="menu"/);
-  const modes = [...html.matchAll(/role="menuitemradio"[^>]*data-mode="(\w+)"/g)].map((m) => m[1]);
+  assert.match(html, /id="modeToggle"[^>]*aria-expanded="false"/);
+  const modes = [...html.matchAll(/data-mode="(\w+)" aria-pressed=/g)].map((m) => m[1]);
   assert.deepStrictEqual(modes, ["auto", "light", "dark"]);
   assert.match(read("app.js"), /Theme\.setMode\(/);
+});
+
+test("theme.js runs before the Tailwind CDN so a slow CDN cannot flash light", () => {
+  const html = read("index.html");
+  const theme = html.indexOf('<script src="theme.js">');
+  assert.ok(theme !== -1 && theme < html.indexOf("cdn.tailwindcss.com"));
+});
+
+test("the mode picker is a disclosure of pressed buttons, not an ARIA menu", () => {
+  // role="menu" promises arrow-key navigation, which screen-reader users then
+  // cannot find; plain buttons in a disclosure work with Tab and Enter.
+  const html = read("index.html");
+  const block = html.slice(html.indexOf('id="modeToggle"'), html.indexOf('id="langToggle"'));
+  assert.doesNotMatch(block, /role="menu|menuitemradio|aria-haspopup/);
+  assert.strictEqual((block.match(/data-mode="\w+" aria-pressed="(true|false)"/g) || []).length, 3);
+  const app = read("app.js");
+  assert.match(app, /"aria-pressed"/);
+  assert.match(app, /modeMenu"\)\.addEventListener\("focusout"/);
 });

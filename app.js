@@ -1700,8 +1700,18 @@
         el("modeToggle").focus();
       });
     });
-    el("modeMenu").addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { setModeMenuOpen(false); el("modeToggle").focus(); }
+    function closeModeMenuOnEscape(e) {
+      if (e.key === "Escape" && !el("modeMenu").classList.contains("hidden")) {
+        setModeMenuOpen(false);
+        el("modeToggle").focus();
+      }
+    }
+    el("modeMenu").addEventListener("keydown", closeModeMenuOnEscape);
+    el("modeToggle").addEventListener("keydown", closeModeMenuOnEscape);
+    // Tabbing out of the picker closes it, so it never hangs over the page.
+    el("modeMenu").addEventListener("focusout", function (e) {
+      var to = e.relatedTarget;
+      if (to && !el("modeMenu").contains(to) && to !== el("modeToggle")) setModeMenuOpen(false);
     });
     document.addEventListener("click", function (e) {
       var dd = el("themeDropdown");
@@ -1777,7 +1787,7 @@
     el("modeMenu").classList.toggle("hidden", !open);
     el("modeToggle").setAttribute("aria-expanded", open ? "true" : "false");
     if (open) {
-      var checked = el("modeMenu").querySelector('[aria-checked="true"]');
+      var checked = el("modeMenu").querySelector('[aria-pressed="true"]');
       if (checked) checked.focus();
     }
   }
@@ -1792,7 +1802,7 @@
     el("modeToggle").setAttribute("aria-label", t("appearance") + ": " + label);
     Array.prototype.forEach.call(document.querySelectorAll(".mode-option"), function (btn) {
       var on = btn.getAttribute("data-mode") === mode;
-      btn.setAttribute("aria-checked", on ? "true" : "false");
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
       btn.classList.toggle("bg-accent-50", on);
       btn.classList.toggle("font-bold", on);
       btn.classList.toggle("text-accent-fg", on);
