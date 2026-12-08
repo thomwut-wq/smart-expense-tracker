@@ -78,3 +78,26 @@ test("entertainment category from netflix", () => {
   assert.ok(["Entertainment", "Bills"].includes(r.category));
   assert.strictEqual(r.amount, 350);
 });
+
+test("amount next to a currency word wins over digits in a store name", () => {
+  const r = parse("buy some food in 7-11  120 baht");
+  assert.strictEqual(r.amount, 120);
+  assert.strictEqual(r.type, "expense");
+  assert.strictEqual(r.category, "Food");
+});
+
+test("currency symbol or Thai currency word marks the amount", () => {
+  assert.strictEqual(parse("7-11 snacks ฿85").amount, 85);
+  assert.strictEqual(parse("ซื้อของที่ 7-11 95 บาท").amount, 95);
+  assert.strictEqual(parse("Paid $40 at 7-11").amount, 40);
+});
+
+test("hyphenated, slashed or timed numbers are not the amount", () => {
+  assert.strictEqual(parse("Paid 7-11 60 for snacks").amount, 60);
+  assert.strictEqual(parse("Spent 300 on 2024-01-15").amount, 300);
+  assert.strictEqual(parse("Lunch at 12:30 cost 150").amount, 150);
+});
+
+test("falls back to the first number when nothing else qualifies", () => {
+  assert.strictEqual(parse("7-11").amount, 7);
+});

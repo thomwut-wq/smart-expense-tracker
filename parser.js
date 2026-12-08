@@ -238,10 +238,28 @@
     return null;
   }
 
-  // Extract the first monetary amount. Handles 1,250.50 / 150 / 5k etc.
+  // A number with an optional "k"/"m" multiplier (e.g. "5k" = 5000).
+  var NUMBER = "(\\d[\\d,]*(?:\\.\\d+)?)\\s*(k|m)?";
+  // Amounts written next to a currency: "120 baht", "95 บาท", "฿85", "$40".
+  var AMOUNT_BEFORE_CURRENCY = new RegExp(
+    NUMBER + "\\s*(?:baht|thb|dollars?|usd|rupees?|euros?|บาท|฿|\\$|€)", "i");
+  var AMOUNT_AFTER_CURRENCY = new RegExp(
+    "(?:฿|\\$|€|\\bthb|\\busd)\\s*" + NUMBER, "i");
+  // A number standing on its own, not part of "7-11", "24/7", "2024-01-15"
+  // or "12:30".
+  var STANDALONE_AMOUNT = new RegExp(
+    "(?<![\\w\\-/:.])" + NUMBER + "(?![\\w\\-/:])", "i");
+  var ANY_AMOUNT = new RegExp(NUMBER + "\\b", "i");
+
+  // Extract the monetary amount. Handles 1,250.50 / 150 / 5k etc.
+  // Store names and dates can hold digits too ("food at 7-11 120 baht"), so
+  // prefer a number marked by a currency, then a standalone number, and
+  // only then the first number in the text.
   function extractAmount(text) {
-    // Match an optional "k"/"m" suffix multiplier (e.g. "5k" = 5000).
-    var match = text.match(/(\d[\d,]*(?:\.\d+)?)\s*(k|m)?\b/i);
+    var match = text.match(AMOUNT_BEFORE_CURRENCY) ||
+      text.match(AMOUNT_AFTER_CURRENCY) ||
+      text.match(STANDALONE_AMOUNT) ||
+      text.match(ANY_AMOUNT);
     if (!match) return null;
     var num = parseFloat(match[1].replace(/,/g, ""));
     if (isNaN(num)) return null;
