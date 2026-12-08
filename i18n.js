@@ -41,6 +41,7 @@
       password: "Password",
       confirmPassword: "Confirm password",
       accountsNote: "Accounts are stored locally in your browser. Each account keeps its own transactions.",
+      accountsNoteCloud: "Accounts and transactions sync to the cloud, so you can sign in from any device. Each account sees only its own data.",
 
       // Summary
       totalIncome: "Total Income",
@@ -141,6 +142,7 @@
 
       // Footer
       footerNote: "Data is stored locally in your browser (LocalStorage). Nothing leaves your device.",
+      footerNoteCloud: "Data is saved in your browser and synced to the cloud (Supabase) for your account only.",
 
       // Dynamic messages
       added: "Added:",
@@ -189,6 +191,7 @@
       password: "รหัสผ่าน",
       confirmPassword: "ยืนยันรหัสผ่าน",
       accountsNote: "บัญชีเก็บในเบราว์เซอร์ของคุณ แต่ละบัญชีมีรายการธุรกรรมแยกกัน",
+      accountsNoteCloud: "บัญชีและรายการซิงก์ขึ้นคลาวด์ เข้าใช้จากอุปกรณ์ไหนก็ได้ แต่ละบัญชีเห็นเฉพาะข้อมูลของตัวเอง",
 
       // Summary
       totalIncome: "รายได้รวม",
@@ -289,6 +292,7 @@
 
       // Footer
       footerNote: "ข้อมูลเก็บในเบราว์เซอร์ของคุณ (LocalStorage) ไม่ส่งออกไปไหน",
+      footerNoteCloud: "ข้อมูลเก็บในเบราว์เซอร์และซิงก์ขึ้นคลาวด์ (Supabase) เฉพาะบัญชีของคุณ",
 
       // Dynamic messages
       added: "เพิ่มแล้ว:",

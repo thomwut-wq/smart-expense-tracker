@@ -317,3 +317,29 @@ test("sign-up uses a reserved .invalid email domain that can never receive mail"
   const signup = server.calls.find((c) => c.path === "/auth/v1/signup");
   assert.strictEqual(signup.body.email, "bob@smart-expense-tracker.invalid");
 });
+
+// ---- Background poll refreshes the UI only when data changed -------------
+test("pullAll reports which data changed so the UI can re-render", async () => {
+  const { server, app } = await loggedIn();
+  await app.Sync.pullAll();
+  const seen = [];
+  app.Sync.onDataChange((changed) => seen.push(changed));
+
+  // Another device adds a row.
+  const userId = app.Supabase.getUserId();
+  server.tables.transactions.r1 = Object.assign(tx("r1"), { user_id: userId, tx_date: "2026-12-01" });
+  await app.Sync.pullAll();
+  assert.strictEqual(seen.length, 1);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(seen[0])), { transactions: true, budgets: false, categories: false });
+
+  // Nothing new: no callback, so forms being edited are left alone.
+  await app.Sync.pullAll();
+  assert.strictEqual(seen.length, 1);
+
+  // Logging out drops the listener.
+  app.Sync.stop();
+  app.Sync.init("alice");
+  server.tables.transactions.r2 = Object.assign(tx("r2"), { user_id: userId, tx_date: "2026-12-01" });
+  await app.Sync.pullAll();
+  assert.strictEqual(seen.length, 1);
+});
