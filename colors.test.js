@@ -14,7 +14,9 @@ const ALLOWED = new Set([
   "bg-white/15", "bg-white/20", "bg-white/25", "bg-white/30", "bg-white/35",
   "hover:bg-white/25", "hover:bg-white/30", "hover:bg-white/35",
   "text-white/60", "text-white/70",
-  "ring-white/20", "ring-white/30"
+  "ring-white/20", "ring-white/30",
+  // Header buttons darken the gradient, which keeps white text above AA.
+  "bg-black/15", "hover:bg-black/25"
 ]);
 
 function offenders(file) {

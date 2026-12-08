@@ -91,7 +91,7 @@
 <body class="h-full bg-canvas text-ink-2 antialiased">
   <div class="min-h-full">
     <!-- Auth screen (login / register) -->
-    <section id="authScreen" class="flex min-h-screen items-center justify-center bg-gradient-to-br from-accent-100 via-accent2-50 to-warning-50 px-4 py-10">
+    <main id="authScreen" class="flex min-h-screen items-center justify-center bg-gradient-to-br from-accent-100 via-accent2-50 to-warning-50 px-4 py-10">
       <div class="w-full max-w-md fade-in">
         <div class="mb-8 flex flex-col items-center gap-3 text-center">
           <div class="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-accent-500 to-accent2-600 shadow-float overflow-hidden">
@@ -104,10 +104,10 @@
         <div class="rounded-3xl bg-surface/80 p-7 shadow-float ring-1 ring-accent-100 backdrop-blur-sm">
           <!-- Tabs -->
           <div class="mb-6 flex rounded-2xl bg-accent-50 p-1 text-sm font-semibold">
-            <button id="tabSignin" type="button"
+            <button id="tabSignin" type="button" aria-pressed="true"
               class="flex-1 rounded-xl bg-surface px-3 py-2.5 text-accent-700 shadow-soft transition" data-i18n="signin">Sign in</button>
-            <button id="tabRegister" type="button"
-              class="flex-1 rounded-xl px-3 py-2.5 text-muted transition" data-i18n="createAccount">Create account</button>
+            <button id="tabRegister" type="button" aria-pressed="false"
+              class="flex-1 rounded-xl px-3 py-2.5 text-ink-4 transition" data-i18n="createAccount">Create account</button>
           </div>
 
           <!-- Sign in form -->
@@ -115,12 +115,12 @@
             <label class="block">
               <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="username">Username</span>
               <input id="signinUsername" type="text" autocomplete="username" required
-                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <label class="block">
               <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="password">Password</span>
               <input id="signinPassword" type="password" autocomplete="current-password" required
-                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <button type="submit"
               class="w-full rounded-xl bg-gradient-to-r from-accent-solid to-accent2-solid px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:brightness-95 active:scale-[0.98]" data-i18n="signin">
@@ -133,17 +133,17 @@
             <label class="block">
               <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="username">Username</span>
               <input id="registerUsername" type="text" autocomplete="username" required
-                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <label class="block">
               <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="password">Password</span>
               <input id="registerPassword" type="password" autocomplete="new-password" required
-                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <label class="block">
               <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="confirmPassword">Confirm password</span>
               <input id="registerConfirm" type="password" autocomplete="new-password" required
-                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <button type="submit"
               class="w-full rounded-xl bg-gradient-to-r from-accent-solid to-accent2-solid px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:brightness-95 active:scale-[0.98]" data-i18n="createAccount">
@@ -151,14 +151,14 @@
             </button>
           </form>
 
-          <p id="authMessage" class="mt-4 hidden text-xs"></p>
+          <p id="authMessage" role="alert" class="mt-4 hidden text-xs"></p>
         </div>
 
         <p class="mt-5 text-center text-xs text-muted" data-i18n="accountsNote">
           Accounts are stored locally in your browser. Each account keeps its own transactions.
         </p>
       </div>
-    </section>
+    </main>
 
     <!-- App (hidden until signed in) -->
     <div id="appScreen" class="hidden">
@@ -167,6 +167,7 @@
     <div id="sessionWarning" class="fixed inset-x-0 top-0 z-[60] hidden bg-warning-solid text-white shadow-float">
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 text-sm">
         <p id="sessionWarningText" class="font-medium"></p>
+        <p id="sessionWarningAnnounce" role="alert" class="sr-only"></p>
         <button id="sessionStayBtn" type="button"
           class="shrink-0 rounded-xl bg-surface px-4 py-1.5 text-xs font-bold text-warning-700 transition hover:bg-warning-50 active:scale-95"
           data-i18n="staySignedIn">Stay signed in</button>
@@ -174,16 +175,16 @@
     </div>
 
     <!-- Header -->
-    <header class="bg-gradient-to-r from-accent-600 via-accent2-600 to-accent2-600 text-white shadow-float">
+    <header class="bg-gradient-to-r from-accent-700 to-accent2-700 text-white shadow-float">
       <div class="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div class="flex min-w-0 items-center gap-3">
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm overflow-hidden">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-black/15 backdrop-blur-sm overflow-hidden">
               <img src="./icon.svg" alt="Logo" class="h-full w-full object-cover" />
             </div>
             <div class="min-w-0">
               <h1 class="truncate text-xl font-extrabold tracking-tight sm:text-2xl" data-i18n="appTitle">Smart Expense Tracker</h1>
-              <p class="hidden text-sm text-white/70 lg:block" data-i18n="appTagline">Type naturally &mdash; we'll do the bookkeeping.</p>
+              <p class="hidden text-sm text-white lg:block" data-i18n="appTagline">Type naturally &mdash; we'll do the bookkeeping.</p>
             </div>
           </div>
           <!-- User menu -->
@@ -191,7 +192,7 @@
             <!-- Theme picker -->
             <div class="relative">
               <button id="themeToggle" type="button"
-                class="flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95">
+                class="flex items-center gap-1.5 rounded-xl bg-black/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/25 active:scale-95">
                 <span id="themeSwatch" class="inline-block h-3 w-3 rounded-full ring-1 ring-white/30" style="background:#7c3aed"></span>
                 <span id="themeLabel" class="sr-only lg:not-sr-only">Violet</span>
                 <svg class="h-3 w-3 opacity-70" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -203,7 +204,7 @@
             <!-- Appearance: Auto (follow the system) / Light / Dark -->
             <div class="relative">
               <button id="modeToggle" type="button" aria-expanded="false" aria-controls="modeMenu"
-                class="flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95">
+                class="flex items-center gap-1.5 rounded-xl bg-black/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/25 active:scale-95">
                 <span id="modeIcon" aria-hidden="true">🖥️</span>
                 <span id="modeLabel" class="sr-only lg:not-sr-only">Auto</span>
                 <svg class="h-3 w-3 opacity-70" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -224,20 +225,20 @@
               </div>
             </div>
             <button id="langToggle" type="button"
-              class="rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95">
+              class="rounded-xl bg-black/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/25 active:scale-95">
               ภาษาไทย
             </button>
             <!-- Sync status indicator -->
-            <div id="syncStatus" class="flex items-center gap-1 rounded-xl bg-white/15 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm" title="Local mode">
+            <div id="syncStatus" class="flex items-center gap-1 rounded-xl bg-black/15 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm" title="Local mode">
               <span>💾</span><span class="sr-only lg:not-sr-only">Local</span>
             </div>
             <div class="hidden text-right sm:block">
-              <p class="text-xs text-white/60" data-i18n="signedInAs">Signed in as</p>
+              <p class="text-xs text-white" data-i18n="signedInAs">Signed in as</p>
               <p id="headerUsername" class="text-sm font-bold"></p>
             </div>
-            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-sm font-bold uppercase ring-2 ring-white/20" id="headerAvatar">?</div>
+            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-black/15 text-sm font-bold uppercase ring-2 ring-white/20" id="headerAvatar">?</div>
             <button id="signoutBtn"
-              class="ml-auto rounded-xl lg:ml-0 bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95" data-i18n="signOut">
+              class="ml-auto rounded-xl lg:ml-0 bg-black/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/25 active:scale-95" data-i18n="signOut">
               Sign out
             </button>
           </div>
@@ -298,13 +299,13 @@
           <div class="mt-4 flex gap-2">
             <input id="smartInput" type="text" autocomplete="off"
               placeholder="e.g. Paid 1200 electricity bill" data-i18n-placeholder="smartInputPlaceholder"
-              class="min-w-0 flex-1 rounded-2xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+              class="min-w-0 flex-1 rounded-2xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             <button id="smartParseBtn"
               class="shrink-0 rounded-2xl bg-gradient-to-r from-accent-solid to-accent2-solid px-6 py-3 text-sm font-bold text-white shadow-soft transition hover:brightness-95 active:scale-95" data-i18n="add">
               Add
             </button>
           </div>
-          <p id="smartHint" class="mt-3 hidden text-xs"></p>
+          <p id="smartHint" role="status" class="mt-3 hidden text-xs"></p>
         </section>
 
         <!-- Reports / period summary -->
@@ -412,7 +413,7 @@
               <label class="block">
                 <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="type">Type</span>
                 <select id="fType"
-                  class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
+                  class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
                   <option value="expense" data-i18n="expense">Expense</option>
                   <option value="income" data-i18n="income">Income</option>
                 </select>
@@ -420,23 +421,23 @@
               <label class="block">
                 <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="amount">Amount</span>
                 <input id="fAmount" type="number" step="0.01" min="0" required
-                  class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+                  class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
               </label>
             </div>
             <label class="block">
               <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted"><span data-i18n="date">Date</span> <span class="font-normal text-muted" data-i18n="dateHint">(leave empty for today)</span></span>
               <input id="fDate" type="date"
-                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <label class="block">
               <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="category">Category</span>
               <select id="fCategory"
-                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100"></select>
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100"></select>
             </label>
             <label class="block">
               <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="description">Description</span>
               <input id="fDescription" type="text" autocomplete="off" placeholder="Optional" data-i18n-placeholder="descriptionPlaceholder"
-                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <button type="submit"
               class="w-full rounded-xl bg-gradient-to-r from-ink-2 to-ink px-4 py-3 text-sm font-bold text-surface shadow-soft transition hover:from-ink-3 hover:to-ink-2 active:scale-[0.98]" data-i18n="addTransaction">
@@ -459,27 +460,27 @@
 
           <!-- Search & filter bar -->
           <div class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            <input id="filterSearch" type="text" autocomplete="off" placeholder="🔍 Search description…" data-i18n-placeholder="searchPlaceholder"
-              class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-2.5 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
-            <select id="filterType"
-              class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-2.5 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
+            <input id="filterSearch" data-i18n-aria-label="searchLabel" type="text" autocomplete="off" placeholder="🔍 Search description…" data-i18n-placeholder="searchPlaceholder"
+              class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-2.5 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+            <select id="filterType" data-i18n-aria-label="filterTypeLabel"
+              class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-2.5 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
               <option value="" data-i18n="allTypes">All types</option>
               <option value="expense" data-i18n="expense">Expense</option>
               <option value="income" data-i18n="income">Income</option>
             </select>
-            <select id="filterCategory"
-              class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-2.5 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
+            <select id="filterCategory" data-i18n-aria-label="filterCategoryLabel"
+              class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-2.5 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
               <option value="" data-i18n="allCategories">All categories</option>
             </select>
           </div>
           <div class="mt-2.5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <span class="text-xs font-semibold uppercase tracking-wide text-muted sm:shrink-0" data-i18n="dateRange">Date range</span>
             <div class="flex items-center gap-2">
-              <input id="filterFrom" type="date" title="From date"
-                class="w-full min-w-0 rounded-xl border-2 border-line bg-sunken/50 px-3 py-2.5 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:w-auto" />
+              <input id="filterFrom" data-i18n-aria-label="dateFrom" type="date"
+                class="w-full min-w-0 rounded-xl border-2 border-line bg-sunken/50 px-3 py-2.5 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:w-auto" />
               <span class="shrink-0 text-faint">–</span>
-              <input id="filterTo" type="date" title="To date"
-                class="w-full min-w-0 rounded-xl border-2 border-line bg-sunken/50 px-3 py-2.5 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:w-auto" />
+              <input id="filterTo" data-i18n-aria-label="dateTo" type="date"
+                class="w-full min-w-0 rounded-xl border-2 border-line bg-sunken/50 px-3 py-2.5 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:w-auto" />
             </div>
           </div>
           <div class="mt-2.5 flex items-center justify-between">
@@ -527,12 +528,12 @@
             <label class="block flex-1 min-w-[140px]">
               <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="category">Category</span>
               <select id="budgetCategory"
-                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100"></select>
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100"></select>
             </label>
             <label class="block w-36">
               <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="limitPerMonth">Limit / month</span>
               <input id="budgetAmount" type="number" step="0.01" min="0" required placeholder="e.g. 5000"
-                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <button type="submit"
               class="rounded-xl bg-gradient-to-r from-accent-solid to-accent2-solid px-6 py-3 text-sm font-bold text-white shadow-soft transition hover:brightness-95 active:scale-95" data-i18n="set">
@@ -564,12 +565,12 @@
           <form id="categoryForm" class="mt-4 space-y-3">
             <div class="flex gap-2">
               <input id="catName" type="text" placeholder="Category name" autocomplete="off" data-i18n-placeholder="categoryName"
-                class="flex-1 rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
-              <input id="catColor" type="color" value="#8b5cf6" title="Color"
+                class="flex-1 rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+              <input id="catColor" data-i18n-aria-label="categoryColor" type="color" value="#8b5cf6"
                 class="h-12 w-14 cursor-pointer rounded-xl border-2 border-line bg-surface p-1" />
             </div>
             <input id="catKeywords" type="text" placeholder="Keywords (comma-separated, e.g. lunch, food, eat)" data-i18n-placeholder="keywords"
-              class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
+              class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             <div class="flex gap-2">
               <button id="catSaveBtn" type="submit"
                 class="flex-1 rounded-xl bg-gradient-to-r from-accent-solid to-accent2-solid px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:brightness-95 active:scale-95" data-i18n="addCategory">
@@ -615,8 +616,8 @@
                 <span data-i18n="chooseFile">Choose file</span>
                 <input id="importFile" type="file" accept=".json,.csv,application/json,text/csv" class="hidden" />
               </label>
-              <select id="importMode"
-                class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
+              <select id="importMode" data-i18n-aria-label="importModeLabel"
+                class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
                 <option value="merge" data-i18n="mergeWithExisting">Merge with existing</option>
                 <option value="replace" data-i18n="replaceAll">Replace all</option>
               </select>
@@ -647,7 +648,7 @@
         <label class="block">
           <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="type">Type</span>
           <select id="eType"
-            class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm">
+            class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm">
             <option value="expense" data-i18n="expense">Expense</option>
             <option value="income" data-i18n="income">Income</option>
           </select>
@@ -655,24 +656,24 @@
         <label class="block">
           <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="amount">Amount</span>
           <input id="eAmount" type="number" step="0.01" min="0" inputmode="decimal" required aria-describedby="eAmountError"
-            class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 aria-[invalid=true]:border-negative-400 sm:text-sm" />
+            class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 aria-[invalid=true]:border-negative-400 sm:text-sm" />
         </label>
       </div>
       <p id="eAmountError" role="alert" class="hidden -mt-2 text-xs font-semibold text-negative-700" data-i18n="amountInvalid">Enter an amount greater than 0.</p>
       <label class="block">
         <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="date">Date</span>
         <input id="eDate" type="date"
-          class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm" />
+          class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm" />
       </label>
       <label class="block">
         <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="category">Category</span>
         <select id="eCategory"
-          class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm"></select>
+          class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm"></select>
       </label>
       <label class="block">
         <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="description">Description</span>
         <input id="eDescription" type="text" autocomplete="off" placeholder="Optional" data-i18n-placeholder="descriptionPlaceholder"
-          class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm" />
+          class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm" />
       </label>
       <button type="submit"
         class="w-full rounded-xl bg-gradient-to-r from-ink-2 to-ink px-4 py-3 text-sm font-bold text-surface shadow-soft transition hover:from-ink-3 hover:to-ink-2 active:scale-[0.98]" data-i18n="saveChanges">

@@ -141,3 +141,31 @@ test("labels on tinted summary cards use ink-4, not muted", () => {
     for (const t of ["positive-50", "negative-50"]) assert.ok(Theme.contrast(set["ink-4"], set[t]) >= AA, t);
   }
 });
+
+test("header: white text is readable on every stop of every theme's gradient", () => {
+  const fails = [];
+  for (const [id, t] of Object.entries(THEMES)) {
+    for (const stop of t.gradient) check(fails, id + " white on header stop", "#ffffff", stop);
+  }
+  assert.deepStrictEqual(fails, []);
+});
+
+test("header: no faded white text, and button fills darken rather than lighten", () => {
+  const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+  assert.ok(header.length > 100, "header not found");
+  // Translucent white text, or a white fill under white text, drops below AA.
+  assert.deepStrictEqual(header.match(/(?<![\w-])(?:[a-z-]+:)*(?:text-white\/\d+|bg-white\/\d+)/g) || [], []);
+});
+
+test("inactive auth tab text and focused field borders are readable in every theme", () => {
+  const fails = [];
+  for (const [id, t] of Object.entries(THEMES)) {
+    check(fails, id + " light ink-4 on accent-50", light["ink-4"], t.colors[50]);
+    check(fails, id + " light focus border accent-600 on surface", t.colors[600], light.surface, 3);
+    const a = {};
+    for (const [k, v] of Object.entries(Theme.accentTokens(id, true))) a[k] = hexOf(v);
+    check(fails, id + " dark ink-4 on accent-50", dark["ink-4"], a["accent-50"]);
+  }
+  assert.deepStrictEqual(fails, []);
+});
