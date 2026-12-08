@@ -49,7 +49,7 @@ test("light mode: text tokens are readable on every surface", () => {
   }
   check(fails, "info-700 on info-100", light["info-700"], light["info-100"]);
   check(fails, "surface on ink-2 (dark buttons)", light.surface, light["ink-2"]);
-  check(fails, "white on warning-700 (session banner)", "#ffffff", light["warning-700"]);
+  check(fails, "white on warning-solid (session banner)", "#ffffff", light["warning-solid"]);
   assert.deepStrictEqual(fails, []);
 });
 
@@ -79,4 +79,65 @@ test("markup uses the readable text shades", () => {
     });
   }
   assert.deepStrictEqual(fails, []);
+});
+
+const dark = Object.assign({}, light, block("html.dark"));
+const hexOf = ch => "#" + ch.split(" ").map(n => Number(n).toString(16).padStart(2, "0")).join("");
+
+test("dark mode: text tokens are readable on every surface", () => {
+  const fails = [];
+  for (const t of ["ink", "ink-2", "ink-3", "ink-4", "muted"]) {
+    for (const g of ["surface", "sunken", "subtle", "canvas"]) check(fails, t + " on " + g, dark[t], dark[g]);
+  }
+  for (const t of ["positive", "negative", "warning"]) {
+    for (const g of ["surface", t + "-50", t + "-100"]) check(fails, t + "-700 on " + g, dark[t + "-700"], dark[g]);
+  }
+  check(fails, "info-700 on info-100", dark["info-700"], dark["info-100"]);
+  check(fails, "surface on ink-2 (dark buttons)", dark.surface, dark["ink-2"]);
+  check(fails, "white on warning-solid (session banner)", "#ffffff", dark["warning-solid"]);
+  assert.deepStrictEqual(fails, []);
+});
+
+test("dark mode: every theme's accent text, borders and buttons are readable", () => {
+  const fails = [];
+  for (const id of Object.keys(THEMES)) {
+    const a = {};
+    for (const [k, v] of Object.entries(Theme.accentTokens(id, true))) a[k] = hexOf(v);
+    check(fails, id + " fg on surface", a["accent-fg"], dark.surface);
+    check(fails, id + " fg on canvas", a["accent-fg"], a.canvas);
+    check(fails, id + " fg on accent-50", a["accent-fg"], a["accent-50"]);
+    check(fails, id + " fg on accent-100", a["accent-fg"], a["accent-100"]);
+    check(fails, id + " accent-700 on surface", a["accent-700"], dark.surface);
+    check(fails, id + " active-tab border on surface", a["accent-600"], dark.surface, 3);
+    check(fails, id + " white on solid", "#ffffff", a["accent-solid"]);
+    check(fails, id + " white on partner solid", "#ffffff", a["accent2-solid"]);
+  }
+  assert.deepStrictEqual(fails, []);
+});
+
+test("the inactive Week/Month tab is readable on its grey track", () => {
+  // The period toggle sits on bg-subtle, where muted is only 4.3:1.
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8") +
+    fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const inactive = [...src.matchAll(/"(flex-1 rounded-xl[^"]*px-4 py-2[^"]*sm:flex-none)"/g)]
+    .map(m => m[1]).filter(c => !/bg-surface/.test(c));
+  assert.ok(inactive.length >= 3, "inactive tab classes not found");
+  for (const c of inactive) assert.match(c, /(?<![\w-])text-ink-4(?![\w-])/, c);
+  for (const set of [light, dark]) assert.ok(Theme.contrast(set["ink-4"], set.subtle) >= AA);
+});
+
+test("labels on tinted summary cards use ink-4, not muted", () => {
+  // muted on a rose tint is 4.497:1, just under AA.
+  const lines = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").split(/\r?\n/);
+  const fails = [];
+  lines.forEach((line, i) => {
+    if (!/from-(positive|negative|accent)-50(?!\d)/.test(line) || !/rounded-(2xl|3xl)/.test(line)) return;
+    for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
+      if (/<p class="[^"]*(?<![\w-])text-muted(?![\w-])/.test(lines[j])) fails.push("index.html:" + (j + 1));
+    }
+  });
+  assert.deepStrictEqual(fails, []);
+  for (const set of [light, dark]) {
+    for (const t of ["positive-50", "negative-50"]) assert.ok(Theme.contrast(set["ink-4"], set[t]) >= AA, t);
+  }
 });

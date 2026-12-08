@@ -4,7 +4,11 @@
  * Every UI colour comes from these variables, stored as RGB channels so
  * Tailwind's opacity modifiers work: the config in index.html maps each
  * name to rgb(var(--name) / <alpha-value>). theme.js writes the theme's
- * --accent-*, --accent2-* and --canvas on <html>.
+ * --accent-*, --accent2-* and --canvas on <html>, for light or dark.
+ *
+ * html.dark (set by theme.js) swaps in the dark values. 400/500/600 status
+ * shades are fills and borders and read well on both; the 700 shades are
+ * text, so dark mode lightens them. contrast.test.js checks every pair.
  */
 :root {
   /* Neutrals */
@@ -43,8 +47,38 @@
   --warning-500: 245 158 11;
   --warning-600: 217 119 6;
   --warning-700: 180 83 9;
+  /* Under white text in both modes (session banner) */
+  --warning-solid: 180 83 9;
 
   /* Informational */
   --info-100: 224 242 254;
   --info-700: 3 105 161;
+}
+
+html.dark {
+  --canvas: 11 18 32;
+  --surface: 17 26 46;
+  --sunken: 13 21 38;
+  --subtle: 27 37 64;
+  --line: 38 50 77;
+  --line-strong: 54 68 106;
+  --ink: 241 245 249;
+  --ink-2: 226 232 240;
+  --ink-3: 203 213 225;
+  --ink-4: 203 213 225;
+  --muted: 148 163 184;
+  --faint: 71 85 105;
+
+  /* Tints: the 500 shade at 15 % and 25 % over the dark surface */
+  --positive-50: 17 50 58;
+  --positive-100: 17 66 67;
+  --positive-700: 52 211 153;
+  --negative-50: 51 32 53;
+  --negative-100: 74 35 58;
+  --negative-700: 251 113 133;
+  --warning-50: 51 46 41;
+  --warning-100: 74 59 37;
+  --warning-700: 251 191 36;
+  --info-100: 16 61 93;
+  --info-700: 56 189 248;
 }

@@ -173,6 +173,10 @@
       sessionExpired: "Your session has expired due to inactivity. Please sign in again.",
       sessionWarning: "You will be signed out in {minutes} minute(s) due to inactivity. Click to stay signed in.",
       staySignedIn: "Stay signed in",
+      appearance: "Appearance",
+      modeAuto: "Auto",
+      modeLight: "Light",
+      modeDark: "Dark",
       sessionTimer: "Auto sign-out in {time}",
 
       // Tab labels
@@ -328,6 +332,10 @@
       sessionExpired: "เซสชันหมดอายุเพราะไม่ได้ใช้งาน กรุณาเข้าสู่ระบบอีกครั้ง",
       sessionWarning: "จะออกจากระบบใน {minutes} นาทีเพราะไม่ได้ใช้งาน คลิกเพื่อยังใช้งานต่อ",
       staySignedIn: "ยังใช้งานต่อ",
+      appearance: "การแสดงผล",
+      modeAuto: "อัตโนมัติ",
+      modeLight: "สว่าง",
+      modeDark: "มืด",
       sessionTimer: "ออกอัตโนมัติใน {time}",
 
       // Tab labels

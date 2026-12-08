@@ -577,9 +577,9 @@
     var monthTab = el("reportTabMonth");
     if (report.period === "week") {
       weekTab.className = "flex-1 rounded-xl bg-surface px-4 py-2 text-ink shadow-soft transition sm:flex-none";
-      monthTab.className = "flex-1 rounded-xl px-4 py-2 text-muted transition sm:flex-none";
+      monthTab.className = "flex-1 rounded-xl px-4 py-2 text-ink-4 transition sm:flex-none";
     } else {
-      weekTab.className = "flex-1 rounded-xl px-4 py-2 text-muted transition sm:flex-none";
+      weekTab.className = "flex-1 rounded-xl px-4 py-2 text-ink-4 transition sm:flex-none";
       monthTab.className = "flex-1 rounded-xl bg-surface px-4 py-2 text-ink shadow-soft transition sm:flex-none";
     }
 
@@ -1690,11 +1690,39 @@
     el("langToggle").addEventListener("click", toggleLang);
     // Theme picker.
     el("themeToggle").addEventListener("click", toggleThemeDropdown);
+    // Appearance (Auto / Light / Dark).
+    el("modeToggle").addEventListener("click", function () { setModeMenuOpen(el("modeMenu").classList.contains("hidden")); });
+    Array.prototype.forEach.call(document.querySelectorAll(".mode-option"), function (btn) {
+      btn.addEventListener("click", function () {
+        Theme.setMode(btn.getAttribute("data-mode"));
+        setModeMenuOpen(false);
+        updateModeLabel();
+        el("modeToggle").focus();
+      });
+    });
+    function closeModeMenuOnEscape(e) {
+      if (e.key === "Escape" && !el("modeMenu").classList.contains("hidden")) {
+        setModeMenuOpen(false);
+        el("modeToggle").focus();
+      }
+    }
+    el("modeMenu").addEventListener("keydown", closeModeMenuOnEscape);
+    el("modeToggle").addEventListener("keydown", closeModeMenuOnEscape);
+    // Tabbing out of the picker closes it, so it never hangs over the page.
+    el("modeMenu").addEventListener("focusout", function (e) {
+      var to = e.relatedTarget;
+      if (to && !el("modeMenu").contains(to) && to !== el("modeToggle")) setModeMenuOpen(false);
+    });
     document.addEventListener("click", function (e) {
       var dd = el("themeDropdown");
       var btn = el("themeToggle");
       if (dd && !dd.contains(e.target) && btn && !btn.contains(e.target)) {
         dd.classList.add("hidden");
+      }
+      var mm = el("modeMenu");
+      var mb = el("modeToggle");
+      if (mm && !mm.contains(e.target) && mb && !mb.contains(e.target)) {
+        setModeMenuOpen(false);
       }
     });
   }
@@ -1735,6 +1763,7 @@
         Theme.set(id);
         el("themeDropdown").classList.add("hidden");
         updateThemeLabel();
+        updateModeLabel();
         renderThemeOptions();
       });
     });
@@ -1748,6 +1777,38 @@
     var label = lang === "th" ? th.labelTh : th.label;
     el("themeLabel").textContent = label;
     el("themeSwatch").style.background = th.colors[600];
+  }
+
+  // ---- Appearance (Auto / Light / Dark) -----------------------------------
+  var MODE_ICONS = { auto: "🖥️", light: "☀️", dark: "🌙" };
+  var MODE_KEYS = { auto: "modeAuto", light: "modeLight", dark: "modeDark" };
+
+  function setModeMenuOpen(open) {
+    el("modeMenu").classList.toggle("hidden", !open);
+    el("modeToggle").setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      var checked = el("modeMenu").querySelector('[aria-pressed="true"]');
+      if (checked) checked.focus();
+    }
+  }
+
+  // Show the stored setting (not the resolved one: Auto stays "Auto" when
+  // the system is dark) on the button and in the menu.
+  function updateModeLabel() {
+    var mode = Theme.getMode();
+    var label = t(MODE_KEYS[mode]);
+    el("modeIcon").textContent = MODE_ICONS[mode];
+    el("modeLabel").textContent = label;
+    el("modeToggle").setAttribute("aria-label", t("appearance") + ": " + label);
+    Array.prototype.forEach.call(document.querySelectorAll(".mode-option"), function (btn) {
+      var on = btn.getAttribute("data-mode") === mode;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.classList.toggle("bg-accent-50", on);
+      btn.classList.toggle("font-bold", on);
+      btn.classList.toggle("text-accent-fg", on);
+      btn.classList.toggle("font-medium", !on);
+      btn.classList.toggle("text-ink-4", !on);
+    });
   }
 
   // ---- Tab navigation ----------------------------------------------------
@@ -1800,6 +1861,7 @@
     I18n.setLang(newLang);
     updateLangToggleLabel();
     updateThemeLabel();
+    updateModeLabel();
     // Re-render dynamic content that uses t().
     render();
     renderActiveTab();
@@ -1875,6 +1937,7 @@
     // Apply saved theme.
     Theme.apply();
     updateThemeLabel();
+    updateModeLabel();
     bindAuthEvents();
     populateCategorySelect();
     populateFilterCategories();
