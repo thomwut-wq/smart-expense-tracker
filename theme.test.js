@@ -156,9 +156,9 @@ test("setMode stores the choice; an invalid value becomes Auto", () => {
   assert.strictEqual(Theme.getMode(), "auto");
 });
 
-test("the address-bar colour is the accent in light mode", () => {
+test("the address-bar colour continues the header in light mode", () => {
   const { meta } = loadTheme({ theme: "emerald", mode: "light" });
-  assert.strictEqual(meta.content, "#059669");
+  assert.strictEqual(meta.content, "#047857");
 });
 
 test("switching theme in dark mode writes that theme's dark accents", () => {

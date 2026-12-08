@@ -174,16 +174,16 @@
     </div>
 
     <!-- Header -->
-    <header class="bg-gradient-to-r from-accent-600 via-accent2-600 to-accent2-600 text-white shadow-float">
+    <header class="bg-gradient-to-r from-accent-700 to-accent2-700 text-white shadow-float">
       <div class="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div class="flex min-w-0 items-center gap-3">
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm overflow-hidden">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-black/15 backdrop-blur-sm overflow-hidden">
               <img src="./icon.svg" alt="Logo" class="h-full w-full object-cover" />
             </div>
             <div class="min-w-0">
               <h1 class="truncate text-xl font-extrabold tracking-tight sm:text-2xl" data-i18n="appTitle">Smart Expense Tracker</h1>
-              <p class="hidden text-sm text-white/70 lg:block" data-i18n="appTagline">Type naturally &mdash; we'll do the bookkeeping.</p>
+              <p class="hidden text-sm text-white lg:block" data-i18n="appTagline">Type naturally &mdash; we'll do the bookkeeping.</p>
             </div>
           </div>
           <!-- User menu -->
@@ -191,7 +191,7 @@
             <!-- Theme picker -->
             <div class="relative">
               <button id="themeToggle" type="button"
-                class="flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95">
+                class="flex items-center gap-1.5 rounded-xl bg-black/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/25 active:scale-95">
                 <span id="themeSwatch" class="inline-block h-3 w-3 rounded-full ring-1 ring-white/30" style="background:#7c3aed"></span>
                 <span id="themeLabel" class="sr-only lg:not-sr-only">Violet</span>
                 <svg class="h-3 w-3 opacity-70" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -203,7 +203,7 @@
             <!-- Appearance: Auto (follow the system) / Light / Dark -->
             <div class="relative">
               <button id="modeToggle" type="button" aria-expanded="false" aria-controls="modeMenu"
-                class="flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95">
+                class="flex items-center gap-1.5 rounded-xl bg-black/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/25 active:scale-95">
                 <span id="modeIcon" aria-hidden="true">🖥️</span>
                 <span id="modeLabel" class="sr-only lg:not-sr-only">Auto</span>
                 <svg class="h-3 w-3 opacity-70" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -224,20 +224,20 @@
               </div>
             </div>
             <button id="langToggle" type="button"
-              class="rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95">
+              class="rounded-xl bg-black/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/25 active:scale-95">
               ภาษาไทย
             </button>
             <!-- Sync status indicator -->
-            <div id="syncStatus" class="flex items-center gap-1 rounded-xl bg-white/15 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm" title="Local mode">
+            <div id="syncStatus" class="flex items-center gap-1 rounded-xl bg-black/15 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm" title="Local mode">
               <span>💾</span><span class="sr-only lg:not-sr-only">Local</span>
             </div>
             <div class="hidden text-right sm:block">
-              <p class="text-xs text-white/60" data-i18n="signedInAs">Signed in as</p>
+              <p class="text-xs text-white" data-i18n="signedInAs">Signed in as</p>
               <p id="headerUsername" class="text-sm font-bold"></p>
             </div>
-            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-sm font-bold uppercase ring-2 ring-white/20" id="headerAvatar">?</div>
+            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-black/15 text-sm font-bold uppercase ring-2 ring-white/20" id="headerAvatar">?</div>
             <button id="signoutBtn"
-              class="ml-auto rounded-xl lg:ml-0 bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95" data-i18n="signOut">
+              class="ml-auto rounded-xl lg:ml-0 bg-black/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/25 active:scale-95" data-i18n="signOut">
               Sign out
             </button>
           </div>

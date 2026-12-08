@@ -30,8 +30,8 @@
   var DARK_CANVAS = "#0b1220";
   var DARK_SURFACE = "#111a2e";
 
-  // Each theme defines an accent palette (50–800), a partner hue for
-  // two-colour gradients, and the header gradient. fg is the shade used for
+  // Each theme defines an accent palette (50–800) and a partner hue for
+  // two-colour gradients. fg is the shade used for
   // accent text and solid the shade under white button text: the lightest
   // of 600/700/800 that reaches 4.5:1 (contrast.test.js checks them).
   var THEMES = {
@@ -45,8 +45,7 @@
       // Partner hue (violet) for two-colour gradients.
       partner: { 50: "#f5f3ff", 500: "#8b5cf6", 600: "#7c3aed", 700: "#6d28d9", solid: 600 },
       fg: 600,
-      solid: 600,
-      gradient: ["#4f46e5", "#6366f1"]
+      solid: 600
     },
     emerald: {
       label: "Emerald",
@@ -58,8 +57,7 @@
       // Partner hue (teal) for two-colour gradients.
       partner: { 50: "#f0fdfa", 500: "#14b8a6", 600: "#0d9488", 700: "#0f766e", solid: 700 },
       fg: 700,
-      solid: 700,
-      gradient: ["#059669", "#10b981"]
+      solid: 700
     },
     rose: {
       label: "Rose",
@@ -71,8 +69,7 @@
       // Partner hue (pink) for two-colour gradients.
       partner: { 50: "#fdf2f8", 500: "#ec4899", 600: "#db2777", 700: "#be185d", solid: 600 },
       fg: 700,
-      solid: 600,
-      gradient: ["#e11d48", "#f43f5e"]
+      solid: 600
     },
     amber: {
       label: "Amber",
@@ -84,8 +81,7 @@
       // Partner hue (orange) for two-colour gradients.
       partner: { 50: "#fff7ed", 500: "#f97316", 600: "#ea580c", 700: "#c2410c", solid: 700 },
       fg: 700,
-      solid: 700,
-      gradient: ["#d97706", "#f59e0b"]
+      solid: 700
     },
     sky: {
       label: "Sky",
@@ -97,8 +93,7 @@
       // Partner hue (cyan) for two-colour gradients.
       partner: { 50: "#ecfeff", 500: "#06b6d4", 600: "#0891b2", 700: "#0e7490", solid: 700 },
       fg: 700,
-      solid: 700,
-      gradient: ["#0284c7", "#0ea5e9"]
+      solid: 700
     },
     violet: {
       label: "Violet",
@@ -110,8 +105,7 @@
       // Partner hue (purple) for two-colour gradients.
       partner: { 50: "#faf5ff", 500: "#a855f7", 600: "#9333ea", 700: "#7e22ce", solid: 600 },
       fg: 600,
-      solid: 600,
-      gradient: ["#7c3aed", "#a855f7", "#d946ef"]
+      solid: 600
     },
     teal: {
       label: "Teal",
@@ -123,8 +117,7 @@
       // Partner hue (cyan) for two-colour gradients.
       partner: { 50: "#ecfeff", 500: "#06b6d4", 600: "#0891b2", 700: "#0e7490", solid: 700 },
       fg: 700,
-      solid: 700,
-      gradient: ["#0d9488", "#14b8a6"]
+      solid: 700
     },
     slate: {
       label: "Slate",
@@ -136,10 +129,17 @@
       // Partner hue (gray) for two-colour gradients.
       partner: { 50: "#f9fafb", 500: "#6b7280", 600: "#4b5563", 700: "#374151", solid: 600 },
       fg: 600,
-      solid: 600,
-      gradient: ["#475569", "#64748b"]
+      solid: 600
     }
   };
+
+  // The header runs from the accent's 700 to the partner's 700: the lightest
+  // pair that keeps white header text at 4.5:1 in every theme
+  // (contrast.test.js). The same in light and dark mode.
+  Object.keys(THEMES).forEach(function (id) {
+    var t = THEMES[id];
+    t.gradient = [t.colors[700], t.partner[700]];
+  });
 
   var current = "violet";
   var mode = "auto";
@@ -270,16 +270,14 @@
 
     // Update theme-color meta tag for PWA.
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dark ? DARK_CANVAS : c[600]);
+    // The address bar continues the header in light mode.
+    if (meta) meta.setAttribute("content", dark ? DARK_CANVAS : theme.gradient[0]);
 
     // Update header gradient via inline style (more reliable than Tailwind
     // rebuild for gradient classes).
     var header = document.querySelector("header");
     if (header) {
-      var grad = theme.gradient;
-      header.style.background = grad.length > 2
-        ? "linear-gradient(to right, " + grad[0] + ", " + grad[1] + ", " + grad[2] + ")"
-        : "linear-gradient(to right, " + grad[0] + ", " + grad[1] + ")";
+      header.style.background = "linear-gradient(to right, " + theme.gradient.join(", ") + ")";
     }
   }
 
