@@ -54,6 +54,10 @@
     html:lang(th) .tracking-tight,
     html:lang(th) .tracking-wide,
     html:lang(th) .tracking-wider { letter-spacing: normal; }
+    .tx-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+    .tx-dialog[open] { animation: sheetUp 0.2s ease-out; }
+    @keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .tx-dialog[open] { animation: none; } }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
@@ -447,7 +451,6 @@
                   <th class="px-3 py-3" data-i18n="thDescription">Description</th>
                   <th class="px-3 py-3" data-i18n="thCategory">Category</th>
                   <th class="px-3 py-3 text-right" data-i18n="thAmount">Amount</th>
-                  <th class="px-3 py-3"></th>
                 </tr>
               </thead>
               <tbody id="txBody"></tbody>
@@ -583,8 +586,61 @@
     </div><!-- /#appScreen -->
   </div>
 
+  <!-- Edit transaction: bottom sheet on phones, centred dialog from sm up.
+       Inputs are text-base on phones so iOS does not zoom on focus. -->
+  <dialog id="txDialog" aria-labelledby="txDialogTitle"
+    class="tx-dialog mb-0 mt-auto mx-0 w-full max-w-full rounded-t-3xl bg-white p-0 text-slate-800 shadow-float sm:m-auto sm:max-w-md sm:rounded-3xl">
+    <form id="txEditForm" class="space-y-4 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]" novalidate>
+      <div class="flex items-center justify-between">
+        <h2 id="txDialogTitle" class="text-lg font-bold text-slate-900" data-i18n="editTransaction">Edit transaction</h2>
+        <button type="button" id="txDialogClose" class="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" aria-label="Close">&times;</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block">
+          <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="type">Type</span>
+          <select id="eType"
+            class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 sm:text-sm">
+            <option value="expense" data-i18n="expense">Expense</option>
+            <option value="income" data-i18n="income">Income</option>
+          </select>
+        </label>
+        <label class="block">
+          <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="amount">Amount</span>
+          <input id="eAmount" type="number" step="0.01" min="0" inputmode="decimal" required
+            class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 aria-[invalid=true]:border-rose-400 sm:text-sm" />
+        </label>
+      </div>
+      <label class="block">
+        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="date">Date</span>
+        <input id="eDate" type="date"
+          class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 sm:text-sm" />
+      </label>
+      <label class="block">
+        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="category">Category</span>
+        <select id="eCategory"
+          class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 sm:text-sm"></select>
+      </label>
+      <label class="block">
+        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="description">Description</span>
+        <input id="eDescription" type="text" autocomplete="off" placeholder="Optional" data-i18n-placeholder="descriptionPlaceholder"
+          class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 sm:text-sm" />
+      </label>
+      <button type="submit"
+        class="w-full rounded-xl bg-gradient-to-r from-slate-800 to-slate-900 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-slate-700 hover:to-slate-800 active:scale-[0.98]" data-i18n="saveChanges">
+        Save changes
+      </button>
+      <div class="flex items-center justify-between">
+        <button type="button" id="txDialogDelete"
+          class="rounded-xl px-3 py-2.5 text-sm font-bold text-rose-600 transition hover:bg-rose-50" data-i18n="deleteTransaction">Delete transaction</button>
+        <button type="button" id="txDialogCancel"
+          class="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100" data-i18n="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="i18n.js"></script>
   <script src="parser.js"></script>
+  <script src="txedit.js"></script>
   <script src="auth.js"></script>
   <!-- Supabase + Sync (optional — works without config.js) -->
   <script src="supabase.js"></script>
