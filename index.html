@@ -196,6 +196,29 @@
                 <div id="themeOptions" class="space-y-0.5"></div>
               </div>
             </div>
+            <!-- Appearance: Auto (follow the system) / Light / Dark -->
+            <div class="relative">
+              <button id="modeToggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="modeMenu"
+                class="flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95">
+                <span id="modeIcon" aria-hidden="true">🖥️</span>
+                <span id="modeLabel" class="sr-only lg:not-sr-only">Auto</span>
+                <svg class="h-3 w-3 opacity-70" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div id="modeMenu" role="menu" aria-labelledby="modeToggle" class="hidden absolute left-0 top-full z-50 mt-2 w-44 lg:left-auto lg:right-0 rounded-2xl bg-surface p-2 shadow-float ring-1 ring-subtle">
+                <button type="button" role="menuitemradio" data-mode="auto" aria-checked="false"
+                  class="mode-option flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-4 transition hover:bg-sunken">
+                  <span aria-hidden="true">🖥️</span><span data-i18n="modeAuto">Auto</span>
+                </button>
+                <button type="button" role="menuitemradio" data-mode="light" aria-checked="false"
+                  class="mode-option flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-4 transition hover:bg-sunken">
+                  <span aria-hidden="true">☀️</span><span data-i18n="modeLight">Light</span>
+                </button>
+                <button type="button" role="menuitemradio" data-mode="dark" aria-checked="false"
+                  class="mode-option flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-4 transition hover:bg-sunken">
+                  <span aria-hidden="true">🌙</span><span data-i18n="modeDark">Dark</span>
+                </button>
+              </div>
+            </div>
             <button id="langToggle" type="button"
               class="rounded-xl bg-white/15 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 active:scale-95">
               ภาษาไทย
@@ -292,7 +315,7 @@
                 <button id="reportTabWeek" type="button"
                   class="flex-1 rounded-xl bg-surface px-4 py-2 text-ink shadow-soft transition sm:flex-none" data-i18n="week">Week</button>
                 <button id="reportTabMonth" type="button"
-                  class="flex-1 rounded-xl px-4 py-2 text-muted transition sm:flex-none" data-i18n="month">Month</button>
+                  class="flex-1 rounded-xl px-4 py-2 text-ink-4 transition sm:flex-none" data-i18n="month">Month</button>
               </div>
               <!-- Prev / next -->
               <button id="reportPrev" type="button" aria-label="Previous period"
@@ -309,21 +332,21 @@
           <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div class="rounded-2xl bg-gradient-to-br from-positive-50/60 to-positive-50/40 p-5 ring-1 ring-positive-100/40">
               <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold text-muted" data-i18n="periodIncome">Period income</p>
+                <p class="text-xs font-semibold text-ink-4" data-i18n="periodIncome">Period income</p>
                 <span id="reportIncomeDelta" class="hidden text-xs font-bold"></span>
               </div>
               <p id="reportIncome" class="mt-2 text-2xl font-extrabold text-positive-700">0.00</p>
             </div>
             <div class="rounded-2xl bg-gradient-to-br from-negative-50/60 to-negative-50/40 p-5 ring-1 ring-negative-100/40">
               <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold text-muted" data-i18n="periodExpenses">Period expenses</p>
+                <p class="text-xs font-semibold text-ink-4" data-i18n="periodExpenses">Period expenses</p>
                 <span id="reportExpenseDelta" class="hidden text-xs font-bold"></span>
               </div>
               <p id="reportExpense" class="mt-2 text-2xl font-extrabold text-negative-700">0.00</p>
             </div>
             <div class="rounded-2xl bg-gradient-to-br from-accent-50/60 to-accent2-50/40 p-5 ring-1 ring-accent-100/40">
               <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold text-muted" data-i18n="periodBalance">Period balance</p>
+                <p class="text-xs font-semibold text-ink-4" data-i18n="periodBalance">Period balance</p>
                 <span id="reportBalanceDelta" class="hidden text-xs font-bold"></span>
               </div>
               <p id="reportBalance" class="mt-2 text-2xl font-extrabold text-ink">0.00</p>

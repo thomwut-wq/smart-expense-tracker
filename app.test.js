@@ -60,3 +60,24 @@ test("rows keep table semantics and open the editor from a real button", () => {
   assert.ok(!body.includes('role="button"'), "renderTable still puts role=button on rows");
   assert.match(body, /<button type="button" data-edit-id=/);
 });
+
+// ---- Appearance (Auto / Light / Dark) ---------------------------------------
+test("the appearance strings exist in English and Thai", () => {
+  const I18n = require("./i18n.js");
+  for (const key of ["appearance", "modeAuto", "modeLight", "modeDark"]) {
+    I18n.setLang("en");
+    const en = I18n.t(key);
+    I18n.setLang("th");
+    const th = I18n.t(key);
+    assert.ok(en && en !== key, "missing en " + key);
+    assert.ok(th && th !== key && th !== en, "missing th " + key);
+  }
+});
+
+test("the header has a mode menu with Auto, Light and Dark", () => {
+  const html = read("index.html");
+  assert.match(html, /id="modeToggle"[^>]*aria-haspopup="menu"/);
+  const modes = [...html.matchAll(/role="menuitemradio"[^>]*data-mode="(\w+)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(modes, ["auto", "light", "dark"]);
+  assert.match(read("app.js"), /Theme\.setMode\(/);
+});

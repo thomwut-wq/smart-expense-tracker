@@ -114,3 +114,30 @@ test("dark mode: every theme's accent text, borders and buttons are readable", (
   }
   assert.deepStrictEqual(fails, []);
 });
+
+test("the inactive Week/Month tab is readable on its grey track", () => {
+  // The period toggle sits on bg-subtle, where muted is only 4.3:1.
+  const src = fs.readFileSync(path.join(__dirname, "app.js"), "utf8") +
+    fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+  const inactive = [...src.matchAll(/"(flex-1 rounded-xl[^"]*px-4 py-2[^"]*sm:flex-none)"/g)]
+    .map(m => m[1]).filter(c => !/bg-surface/.test(c));
+  assert.ok(inactive.length >= 3, "inactive tab classes not found");
+  for (const c of inactive) assert.match(c, /(?<![\w-])text-ink-4(?![\w-])/, c);
+  for (const set of [light, dark]) assert.ok(Theme.contrast(set["ink-4"], set.subtle) >= AA);
+});
+
+test("labels on tinted summary cards use ink-4, not muted", () => {
+  // muted on a rose tint is 4.497:1, just under AA.
+  const lines = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").split(/\r?\n/);
+  const fails = [];
+  lines.forEach((line, i) => {
+    if (!/from-(positive|negative|accent)-50(?!\d)/.test(line) || !/rounded-(2xl|3xl)/.test(line)) return;
+    for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
+      if (/<p class="[^"]*(?<![\w-])text-muted(?![\w-])/.test(lines[j])) fails.push("index.html:" + (j + 1));
+    }
+  });
+  assert.deepStrictEqual(fails, []);
+  for (const set of [light, dark]) {
+    for (const t of ["positive-50", "negative-50"]) assert.ok(Theme.contrast(set["ink-4"], set[t]) >= AA, t);
+  }
+});
