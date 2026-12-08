@@ -1,14 +1,14 @@
 /*
  * Theme manager for the Smart Expense Tracker.
  *
- * Provides a set of preset color themes. The active theme overrides the
- * Tailwind "brand" color palette at runtime by updating tailwind.config
- * and injecting CSS variables. The choice is persisted in LocalStorage.
+ * Provides a set of preset color themes. The active theme is applied
+ * through CSS variables (--brand-*) and the header gradient; it never
+ * changes tailwind.config (see apply()). The choice is persisted in
+ * LocalStorage.
  *
  * Usage:
  *   Theme.set("emerald");      // switch theme
  *   Theme.get();               // current theme id
- *   Theme.applyToTailwind();   // update tailwind.config + refresh
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -93,7 +93,7 @@
     apply();
   }
 
-  // Apply the current theme: update CSS variables + Tailwind config.
+  // Apply the current theme: update CSS variables and the header gradient.
   function apply() {
     var theme = THEMES[current];
     if (!theme) return;
@@ -110,16 +110,11 @@
     root.style.setProperty("--brand-grad-mid", theme.gradient[1]);
     root.style.setProperty("--brand-grad-to", theme.gradient[2] || theme.gradient[1]);
 
-    // Update Tailwind config if available (CDP runtime).
-    if (typeof tailwind !== "undefined" && tailwind.config) {
-      tailwind.config.theme.extend.colors.brand = {
-        50: c[50], 100: c[100], 500: c[500], 600: c[600], 700: c[700]
-      };
-      // Trigger Tailwind to rebuild styles.
-      if (typeof tailwind.reload !== "undefined") {
-        tailwind.reload();
-      }
-    }
+    // Do not write tailwind.config here. The Tailwind Play CDN rebuilds all
+    // CSS on every config change, and doing that while the app renders its
+    // first rows let a partial rebuild replace the stylesheet: returning
+    // users with data got an unstyled page. No markup uses brand-* classes;
+    // the colors above reach the page through the CSS variables.
 
     // Update theme-color meta tag for PWA.
     var meta = document.querySelector('meta[name="theme-color"]');
