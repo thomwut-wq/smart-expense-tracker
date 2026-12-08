@@ -130,6 +130,17 @@
     });
   }
 
+  // ---- Tables ------------------------------------------------------------
+  // The Supabase project is shared with other apps, so every object this app
+  // creates is prefixed with the repo name (see schema.sql).
+  var TABLE_PREFIX = "smart_expense_tracker_";
+  var TABLES = {
+    transactions: TABLE_PREFIX + "transactions",
+    budgets:      TABLE_PREFIX + "budgets",
+    categories:   TABLE_PREFIX + "categories"
+  };
+  var REST = "/rest/v1/";
+
   // ---- Auth --------------------------------------------------------------
   // Supabase Auth uses email.  We create a synthetic email:
   //   username → username@expense-tracker.app
@@ -204,7 +215,7 @@
 
   // ---- Transactions ------------------------------------------------------
   function fetchTransactions() {
-    return api("/rest/v1/transactions?order=tx_date.desc,created_at.desc")
+    return api(REST + TABLES.transactions + "?order=tx_date.desc,created_at.desc")
       .then(function (rows) {
         return rows.map(function (r) {
           return {
@@ -234,7 +245,7 @@
   // Upserts many transactions in a single request.
   function upsertTransactions(txs) {
     if (!txs.length) return Promise.resolve(null);
-    return api("/rest/v1/transactions?on_conflict=id", {
+    return api(REST + TABLES.transactions + "?on_conflict=id", {
       method: "POST",
       headers: { "Prefer": "resolution=merge-duplicates" },
       body: txs.map(toRow)
@@ -246,20 +257,20 @@
   }
 
   function deleteTransaction(id) {
-    return api("/rest/v1/transactions?id=eq." + encodeURIComponent(id), {
+    return api(REST + TABLES.transactions + "?id=eq." + encodeURIComponent(id), {
       method: "DELETE"
     });
   }
 
   function deleteAllTransactions() {
-    return api("/rest/v1/transactions?user_id=eq." + encodeURIComponent(userId), {
+    return api(REST + TABLES.transactions + "?user_id=eq." + encodeURIComponent(userId), {
       method: "DELETE"
     });
   }
 
   // ---- Budgets -----------------------------------------------------------
   function fetchBudgets() {
-    return api("/rest/v1/budgets").then(function (rows) {
+    return api(REST + TABLES.budgets).then(function (rows) {
       var map = {};
       rows.forEach(function (r) { map[r.category] = Number(r.limit_amount); });
       return map;
@@ -268,7 +279,7 @@
 
   function upsertBudget(category, amount) {
     // Conflict target must match unique (user_id, category), not the id PK.
-    return api("/rest/v1/budgets?on_conflict=user_id,category", {
+    return api(REST + TABLES.budgets + "?on_conflict=user_id,category", {
       method: "POST",
       headers: { "Prefer": "resolution=merge-duplicates" },
       body: {
@@ -281,7 +292,7 @@
 
   function deleteBudget(category) {
     return api(
-      "/rest/v1/budgets?user_id=eq." + encodeURIComponent(userId) +
+      REST + TABLES.budgets + "?user_id=eq." + encodeURIComponent(userId) +
       "&category=eq." + encodeURIComponent(category),
       { method: "DELETE" }
     );
@@ -289,7 +300,7 @@
 
   // ---- Custom Categories -------------------------------------------------
   function fetchCategories() {
-    return api("/rest/v1/categories").then(function (rows) {
+    return api(REST + TABLES.categories).then(function (rows) {
       var map = {};
       rows.forEach(function (r) {
         map[r.name] = {
@@ -303,7 +314,7 @@
 
   function upsertCategory(name, color, keywords) {
     // Conflict target must match unique (user_id, name), not the id PK.
-    return api("/rest/v1/categories?on_conflict=user_id,name", {
+    return api(REST + TABLES.categories + "?on_conflict=user_id,name", {
       method: "POST",
       headers: { "Prefer": "resolution=merge-duplicates" },
       body: {
@@ -317,7 +328,7 @@
 
   function deleteCategory(name) {
     return api(
-      "/rest/v1/categories?user_id=eq." + encodeURIComponent(userId) +
+      REST + TABLES.categories + "?user_id=eq." + encodeURIComponent(userId) +
       "&name=eq." + encodeURIComponent(name),
       { method: "DELETE" }
     );

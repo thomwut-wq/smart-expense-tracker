@@ -22,6 +22,8 @@ function memoryStorage() {
   };
 }
 
+const TABLE_PREFIX = "smart_expense_tracker_";
+
 // Minimal PostgREST/GoTrue imitation: 201/204 with empty bodies, like the real thing.
 function fakeServer(opts) {
   opts = opts || {};
@@ -83,12 +85,17 @@ function fakeServer(opts) {
       if (server.failNext > 0) { server.failNext--; return reply(500, { message: "boom" }); }
       const token = (headers.Authorization || "").replace("Bearer ", "");
       if (!server.validTokens.has(token)) return reply(401, { message: "JWT expired" });
-      const table = server.tables[u.pathname.slice("/rest/v1/".length)];
+      // Tables live under the repo prefix in the shared project; anything
+      // else does not exist, as PostgREST would answer.
+      const fullName = u.pathname.slice("/rest/v1/".length);
+      const name = fullName.startsWith(TABLE_PREFIX) ? fullName.slice(TABLE_PREFIX.length) : null;
+      const table = name && server.tables[name];
+      if (!table) return reply(404, { message: "relation \"public." + fullName + "\" does not exist" });
       const keyCols = {
         transactions: ["id"],
         budgets: ["user_id", "category"],
         categories: ["user_id", "name"]
-      }[u.pathname.slice("/rest/v1/".length)];
+      }[name];
       if (method === "GET") return reply(200, Object.values(table));
       if (method === "POST") {
         const onConflict = u.searchParams.get("on_conflict");

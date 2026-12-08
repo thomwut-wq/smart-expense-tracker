@@ -138,8 +138,11 @@ To enable cross-device sync, connect a free [Supabase](https://supabase.com) pro
 1. **Create a Supabase project** at [supabase.com](https://supabase.com) (free tier: 500MB)
 
 2. **Run the schema** — go to SQL Editor in Supabase, paste the contents of
-   `schema.sql` and click Run. This creates the `transactions`, `budgets`,
-   `categories`, and `profiles` tables with Row Level Security policies.
+   `schema.sql` and click Run. This creates the `smart_expense_tracker_transactions`,
+   `_budgets`, `_categories`, and `_profiles` tables with Row Level Security
+   policies. Every object is prefixed with `smart_expense_tracker_` so the app
+   can share a Supabase project with other apps (keep it in sync with
+   `TABLE_PREFIX` in `supabase.js`).
 
 3. **Configure Auth settings** — go to Authentication → Providers → Email:
    - **Enable Email provider** → ON
