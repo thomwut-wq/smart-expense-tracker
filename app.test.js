@@ -99,3 +99,50 @@ test("the mode picker is a disclosure of pressed buttons, not an ARIA menu", () 
   assert.match(app, /"aria-pressed"/);
   assert.match(app, /modeMenu"\)\.addEventListener\("focusout"/);
 });
+
+// ---- Edit dialog follow-ups -------------------------------------------------
+test("custom category names are escaped before they go into the selects", () => {
+  const app = read("app.js");
+  const fn = app.slice(app.indexOf("function populateCategorySelect"), app.indexOf("function bindEvents"));
+  assert.ok(fn.includes("escapeHtml(c)"), "category names are not escaped");
+  // Every <option> built from a category, anywhere in app.js (the
+  // transactions filter too).
+  const raw = app.split(/\r?\n/).filter((l) => /<option value="' \+ (?!escapeHtml)/.test(l));
+  assert.deepStrictEqual(raw, []);
+});
+
+test("an invalid amount is explained in text, not only by a red border", () => {
+  const html = read("index.html");
+  assert.match(html, /id="eAmount"[^>]*aria-describedby="eAmountError"/);
+  assert.match(html, /id="eAmountError"[^>]*role="alert"[^>]*data-i18n="amountInvalid"/);
+  const I18n = require("./i18n.js");
+  for (const key of ["amountInvalid", "txDeletedElsewhere"]) {
+    I18n.setLang("en"); const en = I18n.t(key);
+    I18n.setLang("th"); const th = I18n.t(key);
+    assert.ok(en !== key && th !== key && th !== en, key);
+  }
+});
+
+test("saving a row deleted on another device says so instead of closing silently", () => {
+  const app = read("app.js");
+  assert.ok(app.includes('t("txDeletedElsewhere")'), "no deleted-elsewhere message");
+  assert.ok(app.includes("TxEdit.mergeEdit("), "edits are not merged field by field");
+});
+
+test("the edit dialog stands out from the page in dark mode", () => {
+  const html = read("index.html");
+  assert.match(html, /<dialog id="txDialog"[\s\S]*?class="[^"]*ring-1 ring-line/);
+  assert.ok(html.includes("html.dark .tx-dialog::backdrop"), "no dark backdrop");
+});
+
+test("category names and colours are never put into markup raw", () => {
+  const app = read("app.js");
+  // A name alone on a line of a markup string (the spending chart did this).
+  const bare = app.split(/\r?\n/).map((l, i) => [i + 1, l])
+    .filter(([, l]) => /^\s+(cat|name|c|t\.category) \+\s*$/.test(l));
+  assert.deepStrictEqual(bare, []);
+  // A custom colour ends up inside style="background:..."; only #hex is allowed.
+  const uses = app.match(/entry\.color/g) || [];
+  const safe = app.match(/safeColor\(entry\.color\)/g) || [];
+  assert.ok(uses.length > 0 && uses.length === safe.length, "entry.color used without safeColor");
+});

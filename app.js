@@ -121,6 +121,12 @@
   }
 
   // Merge custom colors + keywords into the active maps and the parser.
+  // A custom colour goes into style="background:...": accept #hex only, so
+  // a tampered or synced value cannot break out of the attribute.
+  function safeColor(c) {
+    return typeof c === "string" && /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : null;
+  }
+
   function applyCustomCategories() {
     // Reset to defaults, then overlay custom.
     CATEGORY_COLORS = JSON.parse(JSON.stringify(DEFAULT_CATEGORY_COLORS));
@@ -137,7 +143,7 @@
     // Overlay custom categories.
     Object.keys(customCategories).forEach(function (cat) {
       var entry = customCategories[cat] || {};
-      if (entry.color) CATEGORY_COLORS[cat] = entry.color;
+      if (safeColor(entry.color)) CATEGORY_COLORS[cat] = safeColor(entry.color);
       keywordMap[cat] = Array.isArray(entry.keywords) ? entry.keywords.slice() : [];
     });
     // Update the parser with the merged keyword map.
@@ -235,14 +241,18 @@
   }
 
   // Replace a transaction with its edited copy. "missing" means the row was
-  // removed meanwhile (deleted on another device and pulled in).
-  function updateTransaction(id, fields) {
+  // removed meanwhile (deleted on another device and pulled in). `original`
+  // is the row as the form was filled from it: fields the form left alone
+  // keep any change another device made since (TxEdit.mergeEdit).
+  function updateTransaction(id, fields, original) {
     var index = -1;
     for (var i = 0; i < state.transactions.length; i++) {
       if (state.transactions[i].id === id) { index = i; break; }
     }
     if (index === -1) return "missing";
-    var edited = TxEdit.applyEdit(state.transactions[index], fields);
+    var current = state.transactions[index];
+    if (original) fields = TxEdit.mergeEdit(original, current, fields);
+    var edited = TxEdit.applyEdit(current, fields);
     if (!edited) return "invalid";
     state.transactions[index] = edited;
     save();
@@ -252,6 +262,21 @@
 
   // ---- Edit dialog -------------------------------------------------------
   var txDialogRowIndex = 0; // position of the edited row, for focus after delete
+  var txDialogOriginal = null; // the row as the form was filled from it
+
+  function setAmountError(on) {
+    if (on) el("eAmount").setAttribute("aria-invalid", "true");
+    else el("eAmount").removeAttribute("aria-invalid");
+    el("eAmountError").classList.toggle("hidden", !on);
+  }
+
+  // The row being edited was deleted on another device: say so in the
+  // dialog and leave it open, so the user sees why nothing was saved.
+  function showTxDeletedNotice() {
+    var notice = el("txDialogNotice");
+    notice.textContent = t("txDeletedElsewhere");
+    notice.classList.remove("hidden");
+  }
 
   function openTxDialog(id) {
     var tx = null;
@@ -269,7 +294,9 @@
     }
     el("eType").value = tx.type;
     el("eAmount").value = tx.amount;
-    el("eAmount").removeAttribute("aria-invalid");
+    setAmountError(false);
+    el("txDialogNotice").classList.add("hidden");
+    txDialogOriginal = tx;
     el("eDate").value = TxEdit.toDateInputValue(tx.date);
     cat.value = tx.category;
     el("eDescription").value = tx.description || "";
@@ -298,19 +325,26 @@
       date: el("eDate").value,
       category: el("eCategory").value,
       description: el("eDescription").value
-    });
+    }, txDialogOriginal);
     if (result === "invalid") {
-      el("eAmount").setAttribute("aria-invalid", "true");
+      setAmountError(true);
       el("eAmount").focus();
       return;
     }
+    if (result === "missing") {
+      showTxDeletedNotice();
+      render();
+      return;
+    }
     closeTxDialog();
-    if (result === "missing") render();
   }
 
   function bindTxDialog() {
     var dialog = el("txDialog");
     el("txEditForm").addEventListener("submit", handleTxEditSubmit);
+    el("eAmount").addEventListener("input", function () {
+      if (el("eAmount").getAttribute("aria-invalid") === "true") setAmountError(false);
+    });
     el("txDialogClose").addEventListener("click", closeTxDialog);
     el("txDialogCancel").addEventListener("click", closeTxDialog);
     el("txDialogDelete").addEventListener("click", function () {
@@ -970,7 +1004,7 @@
     }
     container.innerHTML = names.map(function (name) {
       var entry = customCategories[name] || {};
-      var color = entry.color || CATEGORY_COLORS[name] || "#64748b";
+      var color = safeColor(entry.color) || CATEGORY_COLORS[name] || "#64748b";
       var kws = Array.isArray(entry.keywords) ? entry.keywords.join(", ") : "";
       return (
         '<div class="flex items-center justify-between rounded-2xl bg-gradient-to-br from-sunken to-sunken/50 p-3.5 ring-1 ring-subtle">' +
@@ -1012,7 +1046,7 @@
     var entry = customCategories[name] || {};
     editingCategory = name;
     el("catName").value = name;
-    el("catColor").value = entry.color || "#6366f1";
+    el("catColor").value = safeColor(entry.color) || "#6366f1";
     el("catKeywords").value = Array.isArray(entry.keywords) ? entry.keywords.join(", ") : "";
     el("catSaveBtn").textContent = t("saveChanges");
     el("catCancelBtn").classList.remove("hidden");
@@ -1111,7 +1145,7 @@
           '<div class="mb-1.5 flex items-center justify-between text-sm">' +
             '<span class="flex items-center gap-2 font-semibold text-ink-3">' +
               '<span class="inline-block h-3 w-3 rounded-full ring-2 ring-surface shadow-sm" style="background:' + color + '"></span>' +
-              cat +
+              escapeHtml(cat) +
             '</span>' +
             '<span class="font-medium text-muted">' + formatMoney(amt) + ' (' + pct + '%)</span>' +
           '</div>' +
@@ -1225,7 +1259,7 @@
     var current = sel.value;
     sel.innerHTML = '<option value="">All categories</option>' +
       CATEGORIES.map(function (c) {
-        return '<option value="' + c + '">' + c + '</option>';
+        return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
       }).join("");
     sel.value = current;
   }
@@ -1301,15 +1335,16 @@
   // ---- Init --------------------------------------------------------------
   function populateCategorySelect() {
     var sel = el("fCategory");
+    // Custom category names are user text: escape them.
     sel.innerHTML = CATEGORIES.map(function (c) {
-      return '<option value="' + c + '">' + c + '</option>';
+      return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
     }).join("");
     // Budget category uses expense categories only (Income/Other excluded from
     // budgeting sense, but we still list all so the user can pick).
     var bsel = el("budgetCategory");
     if (bsel) {
       bsel.innerHTML = CATEGORIES.map(function (c) {
-        return '<option value="' + c + '">' + c + '</option>';
+        return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
       }).join("");
     }
   }
@@ -1522,6 +1557,12 @@
     if (changed.transactions) load();
     if (changed.budgets) loadBudgets();
     render();
+    // The row open in the edit dialog may have just been deleted elsewhere.
+    var dialog = el("txDialog");
+    if (changed.transactions && dialog && dialog.open) {
+      var id = dialog.getAttribute("data-id");
+      if (!state.transactions.some(function (t) { return t.id === id; })) showTxDeletedNotice();
+    }
   }
 
   async function handleSignin(e) {
@@ -1763,7 +1804,6 @@
         Theme.set(id);
         el("themeDropdown").classList.add("hidden");
         updateThemeLabel();
-        updateModeLabel();
         renderThemeOptions();
       });
     });

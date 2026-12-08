@@ -46,5 +46,30 @@
     return out;
   }
 
-  return { toDateInputValue: toDateInputValue, applyEdit: applyEdit };
+  // The form's values for a stored transaction.
+  function formValues(tx) {
+    return {
+      type: tx.type,
+      amount: String(tx.amount),
+      date: toDateInputValue(tx.date),
+      category: tx.category,
+      description: tx.description || ""
+    };
+  }
+
+  // Fields to save when the row may have changed on another device while
+  // the dialog was open: a field this form left as it was (compared with
+  // `original`, the row the dialog opened with) takes the row's current
+  // value, so a remote change to it is kept rather than overwritten. Pass
+  // the result to applyEdit(current, ...).
+  function mergeEdit(original, current, fields) {
+    var before = formValues(original), now = formValues(current), out = {};
+    Object.keys(fields).forEach(function (k) {
+      var untouched = String(fields[k]).trim() === String(before[k]).trim();
+      out[k] = untouched && k in now ? now[k] : fields[k];
+    });
+    return out;
+  }
+
+  return { toDateInputValue: toDateInputValue, applyEdit: applyEdit, mergeEdit: mergeEdit };
 });

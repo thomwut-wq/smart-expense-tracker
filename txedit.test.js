@@ -72,3 +72,38 @@ test("type and category changes are applied, extra keys are kept", () => {
   assert.strictEqual(out.category, "Income");
   assert.strictEqual(out.extra, 7);
 });
+
+// ---- Rows pulled from Supabase carry a date-only tx_date ------------------
+const SYNCED = Object.freeze(Object.assign({}, ORIGINAL, { date: "2026-06-25" }));
+
+test("a synced date-only row keeps its date when only the amount changes", () => {
+  const out = TxEdit.applyEdit(SYNCED, fieldsFrom(SYNCED, { amount: "99" }));
+  assert.strictEqual(out.date, "2026-06-25");
+  assert.strictEqual(out.amount, 99);
+});
+
+test("a synced date-only row gets local noon when its day changes", () => {
+  const out = TxEdit.applyEdit(SYNCED, fieldsFrom(SYNCED, { date: "2026-06-27" }));
+  assert.strictEqual(out.date, new Date("2026-06-27T12:00:00").toISOString());
+});
+
+// ---- Another device changed the row while the dialog was open -------------
+test("mergeEdit keeps a field another device changed and this form did not", () => {
+  const current = Object.assign({}, ORIGINAL, { description: "Dinner" });
+  const fields = TxEdit.mergeEdit(ORIGINAL, current, fieldsFrom(ORIGINAL, { amount: "200" }));
+  const out = TxEdit.applyEdit(current, fields);
+  assert.strictEqual(out.amount, 200);
+  assert.strictEqual(out.description, "Dinner");
+});
+
+test("mergeEdit: a field changed here wins over the other device", () => {
+  const current = Object.assign({}, ORIGINAL, { amount: 175 });
+  const fields = TxEdit.mergeEdit(ORIGINAL, current, fieldsFrom(ORIGINAL, { amount: "200" }));
+  assert.strictEqual(TxEdit.applyEdit(current, fields).amount, 200);
+});
+
+test("mergeEdit: a remote date change survives an amount-only edit", () => {
+  const current = Object.assign({}, ORIGINAL, { date: "2026-06-30T05:00:00.000Z" });
+  const fields = TxEdit.mergeEdit(ORIGINAL, current, fieldsFrom(ORIGINAL, { amount: "200" }));
+  assert.strictEqual(TxEdit.applyEdit(current, fields).date, current.date);
+});
