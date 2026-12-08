@@ -455,11 +455,11 @@
     var weekTab = el("reportTabWeek");
     var monthTab = el("reportTabMonth");
     if (report.period === "week") {
-      weekTab.className = "rounded-xl bg-white px-4 py-2 text-slate-900 shadow-soft transition";
-      monthTab.className = "rounded-xl px-4 py-2 text-slate-400 transition";
+      weekTab.className = "flex-1 rounded-xl bg-white px-4 py-2 text-slate-900 shadow-soft transition sm:flex-none";
+      monthTab.className = "flex-1 rounded-xl px-4 py-2 text-slate-400 transition sm:flex-none";
     } else {
-      weekTab.className = "rounded-xl px-4 py-2 text-slate-400 transition";
-      monthTab.className = "rounded-xl bg-white px-4 py-2 text-slate-900 shadow-soft transition";
+      weekTab.className = "flex-1 rounded-xl px-4 py-2 text-slate-400 transition sm:flex-none";
+      monthTab.className = "flex-1 rounded-xl bg-white px-4 py-2 text-slate-900 shadow-soft transition sm:flex-none";
     }
 
     var cur = sumPeriod(range.start, range.end);
@@ -1705,7 +1705,7 @@
     var pending = Sync && Sync.getPendingCount ? Sync.getPendingCount() : 0;
     var label = pending > 0 && status !== "synced" ? s.label + " (" + pending + ")" : s.label;
     indicator.className = "flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold " + s.cls;
-    indicator.innerHTML = '<span>' + s.icon + '</span><span>' + escapeHtml(label) + '</span>';
+    indicator.innerHTML = '<span>' + s.icon + '</span><span class="sr-only lg:not-sr-only">' + escapeHtml(label) + '</span>';
     indicator.title = status === "synced"
       ? "Data is synced with Supabase"
       : status === "error"
