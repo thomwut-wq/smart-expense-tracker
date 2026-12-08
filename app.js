@@ -251,6 +251,8 @@
   }
 
   // ---- Edit dialog -------------------------------------------------------
+  var txDialogRowIndex = 0; // position of the edited row, for focus after delete
+
   function openTxDialog(id) {
     var tx = null;
     state.transactions.forEach(function (t) { if (t.id === id) tx = t; });
@@ -273,6 +275,11 @@
     el("eDescription").value = tx.description || "";
     el("txDialogClose").setAttribute("aria-label", t("close"));
     dialog.setAttribute("data-id", id);
+    txDialogRowIndex = 0;
+    var rows = el("txBody").querySelectorAll("tr[data-id]");
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].getAttribute("data-id") === id) { txDialogRowIndex = i; break; }
+    }
     if (!dialog.open) dialog.showModal();
     el("eAmount").focus();
   }
@@ -311,23 +318,40 @@
       deleteTransaction(dialog.getAttribute("data-id"));
       closeTxDialog();
     });
-    // A click on the dialog element itself is a click on the backdrop.
-    dialog.addEventListener("click", function (e) {
-      if (e.target === dialog) closeTxDialog();
+    // A click on the dialog element itself is a click on the backdrop. Only
+    // close when the press also started there: a text selection dragged out
+    // of an input and released over the backdrop must not discard the edits.
+    var pressedOnBackdrop = false;
+    dialog.addEventListener("pointerdown", function (e) {
+      pressedOnBackdrop = e.target === dialog;
     });
-    // Rows are re-rendered often, so listen once on the table body.
-    var body = el("txBody");
-    body.addEventListener("click", function (e) {
+    dialog.addEventListener("click", function (e) {
+      if (e.target === dialog && pressedOnBackdrop) closeTxDialog();
+      pressedOnBackdrop = false;
+    });
+    // Save and Delete re-render the table, so the row that opened the dialog
+    // is gone by the time it closes; put focus back on its replacement.
+    dialog.addEventListener("close", function () {
+      focusRowButton(dialog.getAttribute("data-id"), txDialogRowIndex);
+    });
+    // Rows are re-rendered often, so listen once on the table body. The edit
+    // button's click bubbles here too, so this one handler covers both.
+    el("txBody").addEventListener("click", function (e) {
       var row = e.target.closest("tr[data-id]");
       if (row) openTxDialog(row.getAttribute("data-id"));
     });
-    body.addEventListener("keydown", function (e) {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      var row = e.target.closest("tr[data-id]");
-      if (!row) return;
-      e.preventDefault();
-      openTxDialog(row.getAttribute("data-id"));
-    });
+  }
+
+  // Focus the edit button of row `id`, or, if that row is gone (deleted or
+  // filtered out), the row now at `index`, or the last row.
+  function focusRowButton(id, index) {
+    if (el("appScreen").classList.contains("hidden")) return;
+    var buttons = el("txBody").querySelectorAll("button[data-edit-id]");
+    if (buttons.length === 0) return;
+    for (var i = 0; i < buttons.length; i++) {
+      if (buttons[i].getAttribute("data-edit-id") === id) { buttons[i].focus(); return; }
+    }
+    buttons[Math.min(Math.max(index, 0), buttons.length - 1)].focus();
   }
 
   // ---- Rendering ---------------------------------------------------------
@@ -1170,11 +1194,18 @@
       var amtClass = isIncome ? "text-emerald-600" : "text-rose-600";
       var color = CATEGORY_COLORS[t.category] || "#64748b";
       return (
-        '<tr data-id="' + escapeHtml(t.id) + '" tabindex="0" role="button" aria-label="' +
-          escapeHtml(I18n.t("editRowHint", { desc: t.description || t.category })) + '"' +
-          ' class="cursor-pointer border-b border-slate-50 last:border-0 transition hover:bg-violet-50/30 focus:bg-violet-50/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400">' +
+        // The row stays a plain table row so screen readers can read its
+        // cells; tapping anywhere on it opens the editor, and the button in
+        // the description cell is the keyboard and screen-reader way in.
+        '<tr data-id="' + escapeHtml(t.id) + '" class="cursor-pointer border-b border-slate-50 last:border-0 transition hover:bg-violet-50/30">' +
           '<td class="whitespace-nowrap px-3 py-3 text-slate-500">' + formatDate(t.date) + '</td>' +
-          '<td class="px-3 py-3 font-medium text-slate-800">' + escapeHtml(t.description || "—") + '</td>' +
+          '<td class="px-3 py-3">' +
+            '<button type="button" data-edit-id="' + escapeHtml(t.id) + '" aria-label="' +
+              escapeHtml(I18n.t("editRowHint", { desc: t.description || t.category })) + '"' +
+              ' class="-mx-1 rounded-md px-1 text-left font-medium text-slate-800 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400">' +
+              escapeHtml(t.description || "—") +
+            '</button>' +
+          '</td>' +
           '<td class="px-3 py-3">' +
             '<span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">' +
               '<span class="inline-block h-2 w-2 rounded-full" style="background:' + color + '"></span>' +

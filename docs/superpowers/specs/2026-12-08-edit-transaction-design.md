@@ -28,9 +28,16 @@ work on phones and tablets as well as desktop.
 The user picked B because the app must work on phones and tablets.
 
 ## Design
-- **Open:** tapping (or Enter/Space on) a row in Transaction History opens
-  the dialog for that transaction. Rows get `tabindex="0"`, `role="button"`
-  and an accessible label.
+- **Open:** tapping anywhere on a row in Transaction History opens the
+  dialog for that transaction. The description cell holds a real `<button>`
+  ("Edit {description}"), which is the keyboard and screen-reader way in.
+  Rows stay plain table rows: `role="button"` on a `<tr>` would hide its
+  cells (date, category, amount) from screen readers.
+- **Focus:** when the dialog closes (Save, Cancel, Esc, backdrop, Delete),
+  focus returns to that row's edit button, or to the row now in its place
+  if it was deleted.
+- **Backdrop:** closes only when the press both starts and ends on the
+  backdrop, so a text selection dragged out of an input keeps the edits.
 - **Dialog:** native `<dialog>` with `showModal()`, which gives Esc to close,
   a backdrop, and focus kept inside. Clicking the backdrop closes it.
   - Phone: pinned to the bottom, full width, rounded top corners.

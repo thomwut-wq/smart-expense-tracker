@@ -51,3 +51,12 @@ test("table rows no longer carry their own Delete button", () => {
   const body = src.slice(src.indexOf("function renderTable"), src.indexOf("function populateFilterCategories"));
   assert.ok(!body.includes("delete-btn"));
 });
+
+// role="button" on a <tr> hides the row's cells from screen readers; each row
+// gets a real <button> instead, and the row keeps its table semantics.
+test("rows keep table semantics and open the editor from a real button", () => {
+  const src = read("app.js");
+  const body = src.slice(src.indexOf("function renderTable"), src.indexOf("function populateFilterCategories"));
+  assert.ok(!body.includes('role="button"'), "renderTable still puts role=button on rows");
+  assert.match(body, /<button type="button" data-edit-id=/);
+});
