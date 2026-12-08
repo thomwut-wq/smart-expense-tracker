@@ -1725,9 +1725,19 @@
     if (cfg.url && cfg.anonKey) {
       Supabase.init(cfg.url, cfg.anonKey);
       Supabase.restoreSession();
+      useCloudStorageNotes();
     }
   }
 
+  // The login and footer notes say data stays in the browser. With Supabase
+  // it does not, so point them at the cloud wording (applyTranslations, run
+  // next and on every language switch, fills in the text).
+  function useCloudStorageNotes() {
+    var notes = document.querySelectorAll('[data-i18n="accountsNote"], [data-i18n="footerNote"]');
+    for (var i = 0; i < notes.length; i++) {
+      notes[i].setAttribute("data-i18n", notes[i].getAttribute("data-i18n") + "Cloud");
+    }
+  }
 
   document.addEventListener("DOMContentLoaded", function () {
     try {
