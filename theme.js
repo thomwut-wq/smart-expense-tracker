@@ -2,9 +2,11 @@
  * Theme manager for the Smart Expense Tracker.
  *
  * Provides a set of preset color themes. The active theme is applied
- * through CSS variables (--brand-*) and the header gradient; it never
- * changes tailwind.config (see apply()). The choice is persisted in
- * LocalStorage.
+ * through CSS variables (--accent-*, --accent2-*, --canvas, as RGB
+ * channels for the Tailwind token colours) and the header gradient; it
+ * never changes tailwind.config (see apply()). The choice is persisted in
+ * LocalStorage. This file loads in <head> and applies the stored theme
+ * straight away, before the body paints.
  *
  * Usage:
  *   Theme.set("emerald");      // switch theme
@@ -21,55 +23,113 @@
 
   var STORAGE_KEY = "smart-expense-tracker:theme";
 
-  // Each theme defines a full brand palette (50–700) + a gradient pair
-  // used in the header.
+  // Each theme defines an accent palette (50–800), a partner hue for
+  // two-colour gradients, and the header gradient. fg is the shade used for
+  // accent text and solid the shade under white button text: the lightest
+  // of 600/700/800 that reaches 4.5:1 (contrast.test.js checks them).
   var THEMES = {
     indigo: {
       label: "Indigo",
       labelTh: "คราม",
-      colors: { 50: "#eef2ff", 100: "#e0e7ff", 500: "#6366f1", 600: "#4f46e5", 700: "#4338ca" },
+      colors: {
+        50: "#eef2ff", 100: "#e0e7ff", 300: "#a5b4fc", 400: "#818cf8",
+        500: "#6366f1", 600: "#4f46e5", 700: "#4338ca", 800: "#3730a3"
+      },
+      // Partner hue (violet) for two-colour gradients.
+      partner: { 50: "#f5f3ff", 500: "#8b5cf6", 600: "#7c3aed", 700: "#6d28d9", solid: 600 },
+      fg: 600,
+      solid: 600,
       gradient: ["#4f46e5", "#6366f1"]
     },
     emerald: {
       label: "Emerald",
       labelTh: "เขียวมรกต",
-      colors: { 50: "#ecfdf5", 100: "#d1fae5", 500: "#10b981", 600: "#059669", 700: "#047857" },
+      colors: {
+        50: "#ecfdf5", 100: "#d1fae5", 300: "#6ee7b7", 400: "#34d399",
+        500: "#10b981", 600: "#059669", 700: "#047857", 800: "#065f46"
+      },
+      // Partner hue (teal) for two-colour gradients.
+      partner: { 50: "#f0fdfa", 500: "#14b8a6", 600: "#0d9488", 700: "#0f766e", solid: 700 },
+      fg: 700,
+      solid: 700,
       gradient: ["#059669", "#10b981"]
     },
     rose: {
       label: "Rose",
       labelTh: "กุหลาบ",
-      colors: { 50: "#fff1f2", 100: "#ffe4e6", 500: "#f43f5e", 600: "#e11d48", 700: "#be123c" },
+      colors: {
+        50: "#fff1f2", 100: "#ffe4e6", 300: "#fda4af", 400: "#fb7185",
+        500: "#f43f5e", 600: "#e11d48", 700: "#be123c", 800: "#9f1239"
+      },
+      // Partner hue (pink) for two-colour gradients.
+      partner: { 50: "#fdf2f8", 500: "#ec4899", 600: "#db2777", 700: "#be185d", solid: 600 },
+      fg: 700,
+      solid: 600,
       gradient: ["#e11d48", "#f43f5e"]
     },
     amber: {
       label: "Amber",
       labelTh: "อำพัน",
-      colors: { 50: "#fffbeb", 100: "#fef3c7", 500: "#f59e0b", 600: "#d97706", 700: "#b45309" },
+      colors: {
+        50: "#fffbeb", 100: "#fef3c7", 300: "#fcd34d", 400: "#fbbf24",
+        500: "#f59e0b", 600: "#d97706", 700: "#b45309", 800: "#92400e"
+      },
+      // Partner hue (orange) for two-colour gradients.
+      partner: { 50: "#fff7ed", 500: "#f97316", 600: "#ea580c", 700: "#c2410c", solid: 700 },
+      fg: 700,
+      solid: 700,
       gradient: ["#d97706", "#f59e0b"]
     },
     sky: {
       label: "Sky",
       labelTh: "ฟ้า",
-      colors: { 50: "#f0f9ff", 100: "#e0f2fe", 500: "#0ea5e9", 600: "#0284c7", 700: "#0369a1" },
+      colors: {
+        50: "#f0f9ff", 100: "#e0f2fe", 300: "#7dd3fc", 400: "#38bdf8",
+        500: "#0ea5e9", 600: "#0284c7", 700: "#0369a1", 800: "#075985"
+      },
+      // Partner hue (cyan) for two-colour gradients.
+      partner: { 50: "#ecfeff", 500: "#06b6d4", 600: "#0891b2", 700: "#0e7490", solid: 700 },
+      fg: 700,
+      solid: 700,
       gradient: ["#0284c7", "#0ea5e9"]
     },
     violet: {
       label: "Violet",
       labelTh: "ม่วง",
-      colors: { 50: "#f5f3ff", 100: "#ede9fe", 500: "#8b5cf6", 600: "#7c3aed", 700: "#6d28d9" },
+      colors: {
+        50: "#f5f3ff", 100: "#ede9fe", 300: "#c4b5fd", 400: "#a78bfa",
+        500: "#8b5cf6", 600: "#7c3aed", 700: "#6d28d9", 800: "#5b21b6"
+      },
+      // Partner hue (purple) for two-colour gradients.
+      partner: { 50: "#faf5ff", 500: "#a855f7", 600: "#9333ea", 700: "#7e22ce", solid: 600 },
+      fg: 600,
+      solid: 600,
       gradient: ["#7c3aed", "#a855f7", "#d946ef"]
     },
     teal: {
       label: "Teal",
       labelTh: "เทอร์คอย",
-      colors: { 50: "#f0fdfa", 100: "#ccfbf1", 500: "#14b8a6", 600: "#0d9488", 700: "#0f766e" },
+      colors: {
+        50: "#f0fdfa", 100: "#ccfbf1", 300: "#5eead4", 400: "#2dd4bf",
+        500: "#14b8a6", 600: "#0d9488", 700: "#0f766e", 800: "#115e59"
+      },
+      // Partner hue (cyan) for two-colour gradients.
+      partner: { 50: "#ecfeff", 500: "#06b6d4", 600: "#0891b2", 700: "#0e7490", solid: 700 },
+      fg: 700,
+      solid: 700,
       gradient: ["#0d9488", "#14b8a6"]
     },
     slate: {
       label: "Slate",
       labelTh: "เทา",
-      colors: { 50: "#f8fafc", 100: "#f1f5f9", 500: "#64748b", 600: "#475569", 700: "#334155" },
+      colors: {
+        50: "#f8fafc", 100: "#f1f5f9", 300: "#cbd5e1", 400: "#94a3b8",
+        500: "#64748b", 600: "#475569", 700: "#334155", 800: "#1e293b"
+      },
+      // Partner hue (gray) for two-colour gradients.
+      partner: { 50: "#f9fafb", 500: "#6b7280", 600: "#4b5563", 700: "#374151", solid: 600 },
+      fg: 600,
+      solid: 600,
       gradient: ["#475569", "#64748b"]
     }
   };
@@ -82,6 +142,32 @@
       if (saved && THEMES[saved]) return saved;
     } catch (e) { /* ignore */ }
     return "violet";
+  }
+
+  // "#7c3aed" -> "124 58 237", the form Tailwind's rgb(var(--x) / a) needs.
+  function hexToChannels(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return ((n >> 16) & 255) + " " + ((n >> 8) & 255) + " " + (n & 255);
+  }
+
+  // Mix a hex colour over white at the given alpha, as channels.
+  function overWhite(hex, alpha) {
+    return hexToChannels(hex).split(" ").map(function (c) {
+      return Math.round(255 - (255 - Number(c)) * alpha);
+    }).join(" ");
+  }
+
+  // WCAG contrast ratio between two hex colours (1 to 21).
+  function luminance(hex) {
+    var c = hexToChannels(hex).split(" ").map(function (v) {
+      v = Number(v) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(a, b) {
+    var la = luminance(a), lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
   }
 
   function get() { return current; }
@@ -99,22 +185,24 @@
     if (!theme) return;
     var c = theme.colors;
 
-    // CSS variables (used by inline styles + the header gradient).
+    // Token channels read by the Tailwind colours accent-*, accent2-* and
+    // canvas (see tokens.css and the config in index.html).
     var root = document.documentElement;
-    root.style.setProperty("--brand-50", c[50]);
-    root.style.setProperty("--brand-100", c[100]);
-    root.style.setProperty("--brand-500", c[500]);
-    root.style.setProperty("--brand-600", c[600]);
-    root.style.setProperty("--brand-700", c[700]);
-    root.style.setProperty("--brand-grad-from", theme.gradient[0]);
-    root.style.setProperty("--brand-grad-mid", theme.gradient[1]);
-    root.style.setProperty("--brand-grad-to", theme.gradient[2] || theme.gradient[1]);
+    var k;
+    for (k in c) root.style.setProperty("--accent-" + k, hexToChannels(c[k]));
+    for (k in theme.partner) {
+      if (k !== "solid") root.style.setProperty("--accent2-" + k, hexToChannels(theme.partner[k]));
+    }
+    root.style.setProperty("--accent-fg", hexToChannels(c[theme.fg]));
+    root.style.setProperty("--accent-solid", hexToChannels(c[theme.solid]));
+    root.style.setProperty("--accent2-solid", hexToChannels(theme.partner[theme.partner.solid]));
+    root.style.setProperty("--canvas", overWhite(c[50], 0.3));
 
     // Do not write tailwind.config here. The Tailwind Play CDN rebuilds all
     // CSS on every config change, and doing that while the app renders its
     // first rows let a partial rebuild replace the stylesheet: returning
-    // users with data got an unstyled page. No markup uses brand-* classes;
-    // the colors above reach the page through the CSS variables.
+    // users with data got an unstyled page. The colours above reach the page
+    // through the CSS variables.
 
     // Update theme-color meta tag for PWA.
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -134,8 +222,12 @@
   function getThemes() { return THEMES; }
 
   current = detectTheme();
+  if (typeof document !== "undefined") apply();
 
   return {
+    hexToChannels: hexToChannels,
+    overWhite: overWhite,
+    contrast: contrast,
     get: get,
     set: set,
     apply: apply,
