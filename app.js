@@ -1658,7 +1658,7 @@
         renderSummary();
         renderReport();
         renderTrendChart();
-        renderCategoryChart();
+        renderChart();
         break;
       case "transactions":
         renderTable();

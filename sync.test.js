@@ -343,3 +343,18 @@ test("pullAll reports which data changed so the UI can re-render", async () => {
   await app.Sync.pullAll();
   assert.strictEqual(seen.length, 1);
 });
+
+// ---- Page load with a saved session --------------------------------------
+test("after a reload, the first pull runs right away and reports Synced", async () => {
+  const { server, app } = await loggedIn();
+  const app2 = loadApp(server);
+  Object.assign(app2.localStorage._data, app.localStorage._data);
+  app2.Supabase.restoreSession();
+  const statuses = [];
+  app2.Sync.init("alice");
+  app2.Sync.onStatusChange((s) => statuses.push(s));
+  const before = server.calls.length;
+  await app2.Sync.pullAll();
+  assert.ok(server.calls.length > before, "pull made requests");
+  assert.strictEqual(statuses[statuses.length - 1], "synced");
+});

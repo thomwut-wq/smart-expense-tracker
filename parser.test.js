@@ -101,3 +101,21 @@ test("hyphenated, slashed or timed numbers are not the amount", () => {
 test("falls back to the first number when nothing else qualifies", () => {
   assert.strictEqual(parse("7-11").amount, 7);
 });
+
+test("store names with digits stay in the description", () => {
+  assert.strictEqual(parse("buy some food in 7-11  120 baht").description, "Food 7-11");
+  assert.strictEqual(parse("Paid 7-eleven 60 for snacks").description, "7-eleven snacks");
+});
+
+test("amounts, dates and times are still left out of the description", () => {
+  assert.strictEqual(parse("Spent 300 on lunch 2024-01-15").description, "Lunch");
+  assert.strictEqual(parse("Lunch at 12:30 cost 150").description, "Lunch");
+  assert.strictEqual(parse("Received 5k salary").description, "Salary");
+  assert.strictEqual(parse("Paid 1,250.50 for rent").description, "Rent");
+});
+
+test("hyphenated words keep their keyword match for the category", () => {
+  const r = parse("bought a t-shirt 350 baht");
+  assert.strictEqual(r.category, "Shopping");
+  assert.strictEqual(r.description, "T-shirt");
+});
