@@ -11,6 +11,7 @@
  * Usage:
  *   Theme.set("emerald");      // switch theme
  *   Theme.get();               // current theme id
+ *   Theme.setMode("dark");     // "auto" (follow the system), "light" or "dark"
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -22,6 +23,10 @@
   "use strict";
 
   var STORAGE_KEY = "smart-expense-tracker:theme";
+  var MODE_KEY = "smart-expense-tracker:mode";
+  var MODES = { auto: true, light: true, dark: true };
+  // The dark --canvas colour (tokens.css html.dark), for the address bar.
+  var DARK_CANVAS = "#0b1220";
 
   // Each theme defines an accent palette (50–800), a partner hue for
   // two-colour gradients, and the header gradient. fg is the shade used for
@@ -135,6 +140,8 @@
   };
 
   var current = "violet";
+  var mode = "auto";
+  var systemQuery = null;
 
   function detectTheme() {
     try {
@@ -170,6 +177,34 @@
     return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
   }
 
+  // "light" or "dark" for a stored setting: Light and Dark win, anything
+  // else (Auto, nothing stored, junk) follows the system.
+  function resolveMode(stored, systemDark) {
+    if (stored === "dark" || stored === "light") return stored;
+    return systemDark ? "dark" : "light";
+  }
+
+  function detectMode() {
+    try {
+      var saved = localStorage.getItem(MODE_KEY);
+      if (saved && MODES[saved]) return saved;
+    } catch (e) { /* ignore */ }
+    return "auto";
+  }
+
+  function getMode() { return mode; }
+
+  function setMode(m) {
+    if (!MODES[m]) m = "auto";
+    mode = m;
+    try { localStorage.setItem(MODE_KEY, m); } catch (e) { /* ignore */ }
+    apply();
+  }
+
+  function isDark() {
+    return resolveMode(mode, !!(systemQuery && systemQuery.matches)) === "dark";
+  }
+
   function get() { return current; }
 
   function set(id) {
@@ -179,11 +214,18 @@
     apply();
   }
 
-  // Apply the current theme: update CSS variables and the header gradient.
+  // Apply the current theme and mode: the dark class, CSS variables and the
+  // header gradient.
   function apply() {
     var theme = THEMES[current];
     if (!theme) return;
     var c = theme.colors;
+    var dark = isDark();
+
+    // html.dark switches the token values in tokens.css; color-scheme makes
+    // native controls (date pickers, selects, scrollbars) match.
+    document.documentElement.classList.toggle("dark", dark);
+    document.documentElement.style.colorScheme = dark ? "dark" : "light";
 
     // Token channels read by the Tailwind colours accent-*, accent2-* and
     // canvas (see tokens.css and the config in index.html).
@@ -206,7 +248,7 @@
 
     // Update theme-color meta tag for PWA.
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", c[600]);
+    if (meta) meta.setAttribute("content", dark ? DARK_CANVAS : c[600]);
 
     // Update header gradient via inline style (more reliable than Tailwind
     // rebuild for gradient classes).
@@ -222,6 +264,14 @@
   function getThemes() { return THEMES; }
 
   current = detectTheme();
+  mode = detectMode();
+  if (typeof matchMedia === "function") {
+    systemQuery = matchMedia("(prefers-color-scheme: dark)");
+    // Auto follows the system live, e.g. when a phone switches at sunset.
+    var onSystemChange = function () { if (mode === "auto") apply(); };
+    if (systemQuery.addEventListener) systemQuery.addEventListener("change", onSystemChange);
+    else if (systemQuery.addListener) systemQuery.addListener(onSystemChange);
+  }
   if (typeof document !== "undefined") apply();
 
   return {
@@ -230,6 +280,10 @@
     contrast: contrast,
     get: get,
     set: set,
+    resolveMode: resolveMode,
+    getMode: getMode,
+    setMode: setMode,
+    isDark: isDark,
     apply: apply,
     getThemes: getThemes,
     THEMES: THEMES

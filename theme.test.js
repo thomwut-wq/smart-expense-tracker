@@ -8,25 +8,48 @@ const vm = require("vm");
 // Doing that while the page renders its first rows let a partial rebuild
 // win, and returning users saw an unstyled page. Applying or switching a
 // theme must therefore never touch tailwind.config.
-function loadTheme(stored) {
+// opts: a stored theme id (string), or { theme, mode, systemDark,
+// storageThrows } for the stored theme and mode, the OS colour scheme and a
+// browser that blocks storage.
+function loadTheme(opts) {
+  if (typeof opts === "string" || opts === undefined) opts = { theme: opts };
   const writes = [];
   const watch = (obj, at) => new Proxy(obj, {
     get: (o, k) => (o[k] && typeof o[k] === "object") ? watch(o[k], at + "." + String(k)) : o[k],
     set: (o, k, v) => { writes.push(at + "." + String(k)); o[k] = v; return true; }
   });
   const styleProps = {};
+  const store = {
+    "smart-expense-tracker:theme": opts.theme == null ? null : opts.theme,
+    "smart-expense-tracker:mode": opts.mode == null ? null : opts.mode
+  };
+  const classes = new Set();
+  const media = { matches: !!opts.systemDark, listeners: [] };
+  media.addEventListener = (type, fn) => { if (type === "change") media.listeners.push(fn); };
+  const meta = { content: null, setAttribute: (k, v) => { meta[k] = v; } };
   const ctx = {
-    tailwind: watch({ config: { theme: { extend: { colors: { brand: {} } } } } }, "tailwind"),
-    localStorage: { getItem: () => (stored === undefined ? null : stored), setItem: () => {} },
+    tailwind: watch({ config: { theme: { extend: { colors: {} } } } }, "tailwind"),
+    localStorage: {
+      getItem: (k) => { if (opts.storageThrows) throw new Error("blocked"); return store[k] == null ? null : store[k]; },
+      setItem: (k, v) => { if (opts.storageThrows) throw new Error("blocked"); store[k] = String(v); }
+    },
+    matchMedia: (q) => { assert.strictEqual(q, "(prefers-color-scheme: dark)"); return media; },
     document: {
-      documentElement: { style: { setProperty: (k, v) => { styleProps[k] = v; } } },
-      querySelector: () => null
+      documentElement: {
+        style: { setProperty: (k, v) => { styleProps[k] = v; }, colorScheme: "" },
+        classList: {
+          toggle: (c, on) => { if (on) classes.add(c); else classes.delete(c); return on; },
+          contains: (c) => classes.has(c)
+        }
+      },
+      querySelector: (sel) => (sel === 'meta[name="theme-color"]' ? meta : null)
     }
   };
   ctx.self = ctx;
+  ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "theme.js"), "utf8"), ctx, { filename: "theme.js" });
-  return { Theme: ctx.Theme, writes, styleProps };
+  return { Theme: ctx.Theme, writes, styleProps, store, classes, media, meta, root: ctx.document.documentElement };
 }
 
 test("applying a theme does not touch tailwind.config", () => {
@@ -78,4 +101,62 @@ test("a theme writes its contrast-checked text and button shades", () => {
   assert.strictEqual(styleProps["--accent2-solid"], "15 118 110");
   Theme.set("violet");
   assert.strictEqual(styleProps["--accent-fg"], "124 58 237");
+});
+
+test("resolveMode: an explicit choice wins, Auto follows the system", () => {
+  const { Theme } = loadTheme();
+  assert.strictEqual(Theme.resolveMode("dark", false), "dark");
+  assert.strictEqual(Theme.resolveMode("dark", true), "dark");
+  assert.strictEqual(Theme.resolveMode("light", true), "light");
+  assert.strictEqual(Theme.resolveMode("light", false), "light");
+  assert.strictEqual(Theme.resolveMode("auto", true), "dark");
+  assert.strictEqual(Theme.resolveMode("auto", false), "light");
+  assert.strictEqual(Theme.resolveMode(null, true), "dark");
+  assert.strictEqual(Theme.resolveMode("junk", true), "dark");
+});
+
+test("a stored Dark mode is applied as soon as theme.js loads", () => {
+  const { classes, root, Theme } = loadTheme({ theme: "emerald", mode: "dark" });
+  assert.ok(classes.has("dark"));
+  assert.strictEqual(root.style.colorScheme, "dark");
+  assert.strictEqual(Theme.isDark(), true);
+});
+
+test("Light mode on a dark system stays light", () => {
+  const { classes, root } = loadTheme({ mode: "light", systemDark: true });
+  assert.ok(!classes.has("dark"));
+  assert.strictEqual(root.style.colorScheme, "light");
+});
+
+test("Auto follows the system when it switches while the app is open", () => {
+  const { classes, media } = loadTheme({ mode: "auto", systemDark: false });
+  assert.ok(!classes.has("dark"));
+  assert.strictEqual(media.listeners.length, 1);
+  media.matches = true;
+  media.listeners[0]({ matches: true });
+  assert.ok(classes.has("dark"));
+});
+
+test("blocked storage falls back to Violet and Auto without throwing", () => {
+  const { Theme, styleProps } = loadTheme({ storageThrows: true, systemDark: true });
+  assert.strictEqual(Theme.get(), "violet");
+  assert.strictEqual(Theme.getMode(), "auto");
+  assert.strictEqual(Theme.isDark(), true);
+  assert.strictEqual(styleProps["--accent-600"], "124 58 237");
+  assert.doesNotThrow(() => Theme.setMode("dark"));
+});
+
+test("setMode stores the choice; an invalid value becomes Auto", () => {
+  const { Theme, store, classes } = loadTheme();
+  Theme.setMode("dark");
+  assert.strictEqual(store["smart-expense-tracker:mode"], "dark");
+  assert.ok(classes.has("dark"));
+  Theme.setMode("nope");
+  assert.strictEqual(store["smart-expense-tracker:mode"], "auto");
+  assert.strictEqual(Theme.getMode(), "auto");
+});
+
+test("the address-bar colour is the accent in light mode", () => {
+  const { meta } = loadTheme({ theme: "emerald", mode: "light" });
+  assert.strictEqual(meta.content, "#059669");
 });
