@@ -455,3 +455,28 @@ test("polling stops while the tab is hidden and catches up when it is shown", as
   app._setVisibility("visible");
   assert.strictEqual(app._timers.size, 0, "a stopped session does not restart polling");
 });
+
+test("an edit still uploading is not reverted by a poll that sees the old row", async () => {
+  const { server, app } = await loggedIn();
+  app.Sync.saveTransactions([tx("t1", 100)]);
+  await settle();
+  // Hold the next upsert in flight.
+  const realFetch = app.fetch;
+  let release;
+  app.fetch = (url, init) => {
+    if (init && init.method === "POST" && String(url).includes("transactions") && !release) {
+      return new Promise((r) => { release = () => r(realFetch(url, init)); });
+    }
+    return realFetch(url, init);
+  };
+  app.Sync.saveTransactions([tx("t1", 200)]);
+  await settle();
+  assert.ok(release, "upsert should be in flight");
+  await app.Sync.pullAll(); // the server still has amount 100
+  assert.strictEqual(app.Sync.loadTransactions()[0].amount, 200);
+  release();
+  await settle();
+  await app.Sync.pullAll();
+  assert.strictEqual(app.Sync.loadTransactions()[0].amount, 200);
+  assert.strictEqual(server.tables.transactions.t1.amount, 200);
+});

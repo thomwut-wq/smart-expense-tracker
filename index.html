@@ -77,6 +77,8 @@
     html:lang(th) .tracking-wide,
     html:lang(th) .tracking-wider { letter-spacing: normal; }
     .tx-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+    /* The light backdrop barely dims an already dark page. */
+    html.dark .tx-dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
     .tx-dialog[open] { animation: sheetUp 0.2s ease-out; }
     @keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .tx-dialog[open] { animation: none; } }
@@ -634,12 +636,13 @@
   <!-- Edit transaction: bottom sheet on phones, centred dialog from sm up.
        Inputs are text-base on phones so iOS does not zoom on focus. -->
   <dialog id="txDialog" aria-labelledby="txDialogTitle"
-    class="tx-dialog mb-0 mt-auto mx-0 w-full max-w-full rounded-t-3xl bg-surface p-0 text-ink-2 shadow-float sm:m-auto sm:max-w-md sm:rounded-3xl">
+    class="tx-dialog mb-0 mt-auto mx-0 w-full max-w-full rounded-t-3xl bg-surface p-0 text-ink-2 shadow-float ring-1 ring-line sm:m-auto sm:max-w-md sm:rounded-3xl">
     <form id="txEditForm" class="space-y-4 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]" novalidate>
       <div class="flex items-center justify-between">
         <h2 id="txDialogTitle" class="text-lg font-bold text-ink" data-i18n="editTransaction">Edit transaction</h2>
         <button type="button" id="txDialogClose" class="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-xl text-muted transition hover:bg-subtle hover:text-ink-4" aria-label="Close">&times;</button>
       </div>
+      <p id="txDialogNotice" role="alert" class="hidden rounded-xl bg-negative-50 px-4 py-3 text-sm font-semibold text-negative-700" data-i18n="txDeletedElsewhere">This transaction was deleted on another device, so your changes could not be saved.</p>
       <div class="grid grid-cols-2 gap-3">
         <label class="block">
           <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="type">Type</span>
@@ -651,10 +654,11 @@
         </label>
         <label class="block">
           <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="amount">Amount</span>
-          <input id="eAmount" type="number" step="0.01" min="0" inputmode="decimal" required
+          <input id="eAmount" type="number" step="0.01" min="0" inputmode="decimal" required aria-describedby="eAmountError"
             class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 aria-[invalid=true]:border-negative-400 sm:text-sm" />
         </label>
       </div>
+      <p id="eAmountError" role="alert" class="hidden -mt-2 text-xs font-semibold text-negative-700" data-i18n="amountInvalid">Enter an amount greater than 0.</p>
       <label class="block">
         <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="date">Date</span>
         <input id="eDate" type="date"

@@ -244,12 +244,25 @@
     }
   }
 
+  // Ids of rows whose upload is in flight. A pull that lands meanwhile still
+  // sees the server's old copy and must not put it back over the local edit.
+  var uploading = {};
+  function markUploading(txs, on) {
+    txs.forEach(function (t) {
+      uploading[t.id] = (uploading[t.id] || 0) + (on ? 1 : -1);
+      if (uploading[t.id] <= 0) delete uploading[t.id];
+    });
+  }
+
   // One request for the whole batch; on failure every row is queued.
   function pushTransactions(txs) {
+    markUploading(txs, true);
     return Supabase.upsertTransactions(txs).then(function () {
+      markUploading(txs, false);
       updateIdSet(KEYS.synced, txs.map(function (t) { return t.id; }), true);
       recordSuccess();
     }).catch(function (err) {
+      markUploading(txs, false);
       txs.forEach(function (tx) { enqueue({ type: "upsertTx", data: tx }); });
       recordError(err);
     });
@@ -441,6 +454,7 @@
     pendingQueue.forEach(function (item) {
       if (item.type === "upsertTx") queuedEdits[item.data.id] = true;
     });
+    Object.keys(uploading).forEach(function (id) { queuedEdits[id] = true; });
 
     var map = {};
     var remoteIds = {};

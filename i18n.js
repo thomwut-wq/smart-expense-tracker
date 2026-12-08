@@ -177,6 +177,8 @@
       modeAuto: "Auto",
       modeLight: "Light",
       modeDark: "Dark",
+      amountInvalid: "Enter an amount greater than 0.",
+      txDeletedElsewhere: "This transaction was deleted on another device, so your changes could not be saved.",
       sessionTimer: "Auto sign-out in {time}",
 
       // Tab labels
@@ -336,6 +338,8 @@
       modeAuto: "อัตโนมัติ",
       modeLight: "สว่าง",
       modeDark: "มืด",
+      amountInvalid: "กรอกจำนวนเงินที่มากกว่า 0",
+      txDeletedElsewhere: "รายการนี้ถูกลบจากอุปกรณ์อื่นแล้ว จึงบันทึกการแก้ไขไม่ได้",
       sessionTimer: "ออกอัตโนมัติใน {time}",
 
       // Tab labels
