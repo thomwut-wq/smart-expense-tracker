@@ -1609,7 +1609,11 @@
     showAppScreen(result.user.username);
   }
 
-  function handleSignout() {
+  // Every way out of the app ends the whole session: the cloud token and
+  // the sync loop too. Leaving them behind (the idle logout once did) kept
+  // the old account's token in the browser, and the next account to sign
+  // in on it synced its rows into the old account.
+  function endSession() {
     stopIdleTimer();
     if (Sync) Sync.stop();
     if (typeof Supabase !== "undefined" && Supabase.isAuthenticated()) {
@@ -1617,6 +1621,10 @@
     }
     Auth.logout();
     showAuthScreen();
+  }
+
+  function handleSignout() {
+    endSession();
   }
 
   // ---- Session timeout (idle auto-logout) --------------------------------
@@ -1733,9 +1741,7 @@
   }
 
   function doIdleLogout() {
-    stopIdleTimer();
-    Auth.logout();
-    showAuthScreen();
+    endSession();
     // Show a message on the auth screen.
     showAuthMessage(t("sessionExpired"), false);
   }

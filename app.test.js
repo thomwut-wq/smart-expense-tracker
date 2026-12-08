@@ -216,3 +216,13 @@ test("the idle warning moves into an open edit dialog, where it can be seen and 
   assert.match(app, /function placeSessionWarning\(\)[\s\S]{0,600}txDialog[\s\S]{0,300}appendChild\(warn\)/);
   assert.match(app, /el\("txDialog"\)\.addEventListener\("close", placeSessionWarning\)/);
 });
+
+test("the idle auto-logout ends the cloud session and stops sync, like Sign out", () => {
+  const app = read("app.js");
+  const body = (name) => { const s = app.indexOf("function " + name); return app.slice(s, app.indexOf("\n  }", s)); };
+  for (const name of ["handleSignout", "doIdleLogout"]) {
+    assert.ok(body(name).includes("endSession()"), name + " does not call endSession()");
+  }
+  const end = body("endSession");
+  assert.ok(end.includes("Sync.stop()") && end.includes("Supabase.signOut()") && end.includes("Auth.logout()"), "endSession is incomplete");
+});
