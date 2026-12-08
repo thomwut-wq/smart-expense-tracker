@@ -1,0 +1,50 @@
+/*
+ * Editing helpers for the Smart Expense Tracker.
+ *
+ * Pure functions, no DOM: turn a stored transaction into form values and
+ * apply the edited form values back. Works in the browser (window.TxEdit)
+ * and in Node (module.exports) so it can be unit-tested.
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.TxEdit = factory();
+  }
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  // The local calendar date (YYYY-MM-DD) of an ISO timestamp, for <input type="date">.
+  function toDateInputValue(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  // A new transaction with the edited fields, or null if the amount is not a
+  // positive number. The stored timestamp is kept unless the day changed, so
+  // saving an untouched form changes nothing (and sync pushes nothing).
+  function applyEdit(tx, fields) {
+    var raw = String(fields.amount == null ? "" : fields.amount).trim();
+    var amount = raw === "" ? NaN : Number(raw);
+    if (!isFinite(amount) || amount <= 0) return null;
+
+    var date = tx.date;
+    if (fields.date && fields.date !== toDateInputValue(tx.date)) {
+      date = new Date(fields.date + "T12:00:00").toISOString();
+    }
+
+    var out = {};
+    Object.keys(tx).forEach(function (k) { out[k] = tx[k]; });
+    out.type = fields.type;
+    out.amount = amount;
+    out.category = fields.category;
+    out.description = String(fields.description || "").trim();
+    out.date = date;
+    return out;
+  }
+
+  return { toDateInputValue: toDateInputValue, applyEdit: applyEdit };
+});
