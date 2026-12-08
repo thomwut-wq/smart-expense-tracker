@@ -71,5 +71,12 @@
     return out;
   }
 
-  return { toDateInputValue: toDateInputValue, applyEdit: applyEdit, mergeEdit: mergeEdit };
+  // Newest first, in place (the list is shown in this order). Rows added
+  // with a past date, or edited to a new date, move to where they belong.
+  function sortByDateDesc(list) {
+    function time(t) { var n = new Date(t.date).getTime(); return isNaN(n) ? 0 : n; }
+    return list.sort(function (a, b) { return time(b) - time(a); });
+  }
+
+  return { toDateInputValue: toDateInputValue, applyEdit: applyEdit, mergeEdit: mergeEdit, sortByDateDesc: sortByDateDesc };
 });

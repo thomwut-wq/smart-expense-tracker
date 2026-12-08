@@ -480,3 +480,47 @@ test("an edit still uploading is not reverted by a poll that sees the old row", 
   assert.strictEqual(app.Sync.loadTransactions()[0].amount, 200);
   assert.strictEqual(server.tables.transactions.t1.amount, 200);
 });
+
+// ---- Dates: time of day and the local calendar day ------------------------
+// Node reads process.env.TZ when it changes, so each case runs in zones on
+// both sides of UTC. The dates a person sees must not shift a day.
+const ZONES = ["Asia/Bangkok", "Pacific/Tongatapu", "America/Los_Angeles"];
+async function inZones(fn) {
+  const saved = process.env.TZ;
+  try {
+    for (const zone of ZONES) { process.env.TZ = zone; await fn(zone); }
+  } finally {
+    if (saved === undefined) delete process.env.TZ; else process.env.TZ = saved;
+  }
+}
+
+test("a row keeps its time of day, and tx_date is the local calendar day", async () => {
+  await inZones(async (zone) => {
+    const { server, app } = await loggedIn();
+    // 01:30 local: on the previous day in UTC east of Greenwich.
+    const when = new Date(2026, 11, 8, 1, 30).toISOString();
+    app.Sync.saveTransactions([Object.assign(tx("d1"), { date: when })]);
+    await settle();
+    const row = server.tables.transactions.d1;
+    assert.strictEqual(row.tx_date, "2026-12-08", zone);
+    assert.strictEqual(row.tx_at, when, zone);
+    await app.Sync.pullAll();
+    assert.strictEqual(app.Sync.loadTransactions().find((t) => t.id === "d1").date, when, zone);
+  });
+});
+
+test("a date-only row keeps its day both ways: saved as that day, read as local noon", async () => {
+  await inZones(async (zone) => {
+    const { server, app } = await loggedIn();
+    app.Sync.saveTransactions([tx("d2")]); // date: "2026-12-01"
+    await settle();
+    assert.strictEqual(server.tables.transactions.d2.tx_date, "2026-12-01", zone);
+    assert.strictEqual(server.tables.transactions.d2.tx_at, null, zone);
+
+    server.tables.transactions.old = Object.assign(tx("old"), { user_id: app.Supabase.getUserId(), tx_date: "2026-12-01" });
+    delete server.tables.transactions.old.date;
+    await app.Sync.pullAll();
+    const got = app.Sync.loadTransactions().find((t) => t.id === "old").date;
+    assert.strictEqual(got, new Date(2026, 11, 1, 12, 0).toISOString(), zone);
+  });
+});

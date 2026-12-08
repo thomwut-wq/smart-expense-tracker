@@ -199,3 +199,30 @@ test("the spending trend chart has a text alternative", () => {
 test("the sign-in screen is the page's main landmark", () => {
   assert.match(read("index.html"), /<main id="authScreen"/);
 });
+
+test("adding or editing a row keeps the list newest-first", () => {
+  const app = read("app.js");
+  for (const name of ["function addTransaction", "function updateTransaction"]) {
+    const start = app.indexOf(name);
+    const fn = app.slice(start, app.indexOf("\n  function ", start + 20));
+    assert.ok(fn.includes("TxEdit.sortByDateDesc(state.transactions)"), name + " does not re-sort");
+  }
+});
+
+test("the idle warning moves into an open edit dialog, where it can be seen and clicked", () => {
+  const app = read("app.js");
+  const show = app.slice(app.indexOf("function showSessionWarning"), app.indexOf("function updateCountdown"));
+  assert.ok(show.includes("placeSessionWarning()"), "warning is not placed above the dialog");
+  assert.match(app, /function placeSessionWarning\(\)[\s\S]{0,600}txDialog[\s\S]{0,300}appendChild\(warn\)/);
+  assert.match(app, /el\("txDialog"\)\.addEventListener\("close", placeSessionWarning\)/);
+});
+
+test("the idle auto-logout ends the cloud session and stops sync, like Sign out", () => {
+  const app = read("app.js");
+  const body = (name) => { const s = app.indexOf("function " + name); return app.slice(s, app.indexOf("\n  }", s)); };
+  for (const name of ["handleSignout", "doIdleLogout"]) {
+    assert.ok(body(name).includes("endSession()"), name + " does not call endSession()");
+  }
+  const end = body("endSession");
+  assert.ok(end.includes("Sync.stop()") && end.includes("Supabase.signOut()") && end.includes("Auth.logout()"), "endSession is incomplete");
+});
