@@ -227,6 +227,7 @@
       description: tx.description || "",
       date: tx.date || new Date().toISOString()
     });
+    TxEdit.sortByDateDesc(state.transactions);
     save();
     render();
   }
@@ -255,6 +256,7 @@
     var edited = TxEdit.applyEdit(current, fields);
     if (!edited) return "invalid";
     state.transactions[index] = edited;
+    TxEdit.sortByDateDesc(state.transactions);
     save();
     render();
     return "ok";
@@ -308,6 +310,7 @@
       if (rows[i].getAttribute("data-id") === id) { txDialogRowIndex = i; break; }
     }
     if (!dialog.open) dialog.showModal();
+    placeSessionWarning();
     el("eAmount").focus();
   }
 
@@ -342,6 +345,7 @@
   function bindTxDialog() {
     var dialog = el("txDialog");
     el("txEditForm").addEventListener("submit", handleTxEditSubmit);
+    el("txDialog").addEventListener("close", placeSessionWarning);
     el("eAmount").addEventListener("input", function () {
       if (el("eAmount").getAttribute("aria-invalid") === "true") setAmountError(false);
     });
@@ -1666,11 +1670,27 @@
     }
   }
 
+  // The edit dialog is modal: it sits in the top layer and makes the rest
+  // of the page inert, so a banner outside it can be neither seen nor
+  // clicked. While the dialog is open the warning lives inside it.
+  var sessionWarningHome = null;
+  function placeSessionWarning() {
+    var warn = el("sessionWarning"), dialog = el("txDialog");
+    if (!warn || !dialog) return;
+    if (!sessionWarningHome) sessionWarningHome = { parent: warn.parentNode, next: warn.nextSibling };
+    if (dialog.open && !warn.classList.contains("hidden")) {
+      if (warn.parentNode !== dialog) dialog.appendChild(warn);
+    } else if (warn.parentNode !== sessionWarningHome.parent) {
+      sessionWarningHome.parent.insertBefore(warn, sessionWarningHome.next);
+    }
+  }
+
   function showSessionWarning() {
     if (logoutTimer) return; // already showing
     var warn = el("sessionWarning");
     var text = el("sessionWarningText");
     warn.classList.remove("hidden");
+    placeSessionWarning();
     text.textContent = t("sessionWarning", { minutes: Math.ceil(WARNING_MS / 60000) });
     // The banner text counts down every second; announce the warning once.
     el("sessionWarningAnnounce").textContent = text.textContent;
@@ -1709,6 +1729,7 @@
     if (warn) warn.classList.add("hidden");
     var announce = el("sessionWarningAnnounce");
     if (announce) announce.textContent = "";
+    placeSessionWarning();
   }
 
   function doIdleLogout() {

@@ -51,13 +51,18 @@ create table if not exists public.smart_expense_tracker_transactions (
   amount       numeric(12,2) not null default 0,
   category     text not null default 'Other',
   description  text default '',
-  tx_date      date not null default current_date,
+  tx_date      date not null default current_date,   -- the user's local day
+  tx_at        timestamptz,                          -- exact time; null on older rows
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
 
 create index if not exists smart_expense_tracker_idx_transactions_user_id
   on public.smart_expense_tracker_transactions(user_id);
+-- Added after launch: existing databases get the column here.
+alter table public.smart_expense_tracker_transactions
+  add column if not exists tx_at timestamptz;
+
 create index if not exists smart_expense_tracker_idx_transactions_tx_date
   on public.smart_expense_tracker_transactions(tx_date desc);
 

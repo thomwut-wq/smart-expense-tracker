@@ -227,8 +227,32 @@
   }
 
   // ---- Transactions ------------------------------------------------------
+  // tx_date is the local calendar day the user sees; tx_at keeps the exact
+  // time. Older rows have only tx_date: read them as local noon on that day,
+  // so the day is the same in every time zone.
+  var DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function localDay(value) {
+    if (DATE_ONLY.test(value)) return value;
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return value;
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function exactTime(value) {
+    if (!value || DATE_ONLY.test(value)) return null;
+    var d = new Date(value);
+    return isNaN(d.getTime()) ? null : d.toISOString();
+  }
+  function rowDate(r) {
+    var at = exactTime(r.tx_at);
+    if (at) return at;
+    var p = String(r.tx_date || "").split("-");
+    if (p.length !== 3) return r.tx_date;
+    return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0).toISOString();
+  }
+
   function fetchTransactions() {
-    return api(REST + TABLES.transactions + "?order=tx_date.desc,created_at.desc")
+    return api(REST + TABLES.transactions + "?order=tx_date.desc,tx_at.desc.nullslast,created_at.desc")
       .then(function (rows) {
         return rows.map(function (r) {
           return {
@@ -237,7 +261,7 @@
             amount: Number(r.amount),
             category: r.category,
             description: r.description || "",
-            date: r.tx_date
+            date: rowDate(r)
           };
         });
       });
@@ -251,7 +275,8 @@
       amount: tx.amount,
       category: tx.category,
       description: tx.description || "",
-      tx_date: tx.date
+      tx_date: localDay(tx.date),
+      tx_at: exactTime(tx.date)
     };
   }
 

@@ -107,3 +107,12 @@ test("mergeEdit: a remote date change survives an amount-only edit", () => {
   const fields = TxEdit.mergeEdit(ORIGINAL, current, fieldsFrom(ORIGINAL, { amount: "200" }));
   assert.strictEqual(TxEdit.applyEdit(current, fields).date, current.date);
 });
+
+test("sortByDateDesc puts the newest first, whatever order rows were added or edited in", () => {
+  const rows = [
+    { id: "a", date: new Date(2026, 11, 1, 9).toISOString() },
+    { id: "b", date: new Date(2026, 11, 8, 9).toISOString() },
+    { id: "c", date: new Date(2026, 11, 5, 9).toISOString() }
+  ];
+  assert.deepStrictEqual(TxEdit.sortByDateDesc(rows).map((r) => r.id), ["b", "c", "a"]);
+});
