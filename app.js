@@ -368,7 +368,7 @@
   function renderTrendChart() {
     var container = el("trendChart");
     if (state.transactions.length === 0) {
-      container.innerHTML = '<p class="text-sm text-slate-400">' + t("noTransactionsYet") + '</p>';
+      container.innerHTML = '<p class="text-sm text-muted-2">' + t("noTransactionsYet") + '</p>';
       return;
     }
 
@@ -387,7 +387,7 @@
 
     var days = Object.keys(byDay).sort();
     if (days.length === 0) {
-      container.innerHTML = '<p class="text-sm text-slate-400">' + t("noTransactionsYet") + '</p>';
+      container.innerHTML = '<p class="text-sm text-muted-2">' + t("noTransactionsYet") + '</p>';
       return;
     }
 
@@ -428,9 +428,9 @@
       var y = yFor(v);
       gridLines += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' +
         (W - padR) + '" y2="' + y.toFixed(1) +
-        '" stroke="#e2e8f0" stroke-width="1" />';
+        '" class="stroke-line" stroke-width="1" />';
       gridLines += '<text x="' + (padL - 8) + '" y="' + (y + 3).toFixed(1) +
-        '" text-anchor="end" font-size="10" fill="#94a3b8">' +
+        '" text-anchor="end" font-size="10" class="fill-muted-2">' +
         formatMoney(v) + '</text>';
     });
 
@@ -442,7 +442,7 @@
       var x = xFor(i);
       var label = formatShortDate(k);
       xLabels += '<text x="' + x.toFixed(1) + '" y="' + (H - 8) +
-        '" text-anchor="middle" font-size="10" fill="#94a3b8">' +
+        '" text-anchor="middle" font-size="10" class="fill-muted-2">' +
         escapeHtml(label) + '</text>';
     });
 
@@ -451,14 +451,14 @@
     if (n === 1) {
       var cx = xFor(0);
       incomeSeries = '<circle cx="' + cx + '" cy="' + yFor(byDay[days[0]].income) +
-        '" r="4" fill="#10b981" />';
+        '" r="4" class="fill-positive-500" />';
       expenseSeries = '<circle cx="' + cx + '" cy="' + yFor(byDay[days[0]].expense) +
-        '" r="4" fill="#f43f5e" />';
+        '" r="4" class="fill-negative-500" />';
     } else {
       incomeSeries = '<polyline points="' + buildLine("income") +
-        '" fill="none" stroke="#10b981" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />';
+        '" fill="none" class="stroke-positive-500" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />';
       expenseSeries = '<polyline points="' + buildLine("expense") +
-        '" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />';
+        '" fill="none" class="stroke-negative-500" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />';
     }
 
     container.innerHTML =
@@ -561,7 +561,7 @@
     }
     var up = pct > 0;
     // positiveIsGood: true → up is green; false → up is red.
-    var color = (up === positiveIsGood) ? "text-emerald-600" : "text-rose-600";
+    var color = (up === positiveIsGood) ? "text-positive-600" : "text-negative-600";
     var arrow = up ? "▲" : "▼";
     deltaEl.textContent = arrow + " " + Math.abs(pct).toFixed(1) + "% " + t("vsPrev");
     deltaEl.className = "text-xs font-bold " + color;
@@ -576,11 +576,11 @@
     var weekTab = el("reportTabWeek");
     var monthTab = el("reportTabMonth");
     if (report.period === "week") {
-      weekTab.className = "flex-1 rounded-xl bg-white px-4 py-2 text-slate-900 shadow-soft transition sm:flex-none";
-      monthTab.className = "flex-1 rounded-xl px-4 py-2 text-slate-400 transition sm:flex-none";
+      weekTab.className = "flex-1 rounded-xl bg-surface px-4 py-2 text-ink shadow-soft transition sm:flex-none";
+      monthTab.className = "flex-1 rounded-xl px-4 py-2 text-muted-2 transition sm:flex-none";
     } else {
-      weekTab.className = "flex-1 rounded-xl px-4 py-2 text-slate-400 transition sm:flex-none";
-      monthTab.className = "flex-1 rounded-xl bg-white px-4 py-2 text-slate-900 shadow-soft transition sm:flex-none";
+      weekTab.className = "flex-1 rounded-xl px-4 py-2 text-muted-2 transition sm:flex-none";
+      monthTab.className = "flex-1 rounded-xl bg-surface px-4 py-2 text-ink shadow-soft transition sm:flex-none";
     }
 
     var cur = sumPeriod(range.start, range.end);
@@ -591,7 +591,7 @@
     var balEl = el("reportBalance");
     balEl.textContent = formatMoney(cur.balance);
     balEl.className = "mt-2 text-2xl font-extrabold " +
-      (cur.balance < 0 ? "text-rose-600" : "text-slate-900");
+      (cur.balance < 0 ? "text-negative-600" : "text-ink");
 
     // Deltas: income up = good, expense up = bad, balance up = good.
     renderDelta("reportIncomeDelta", cur.income, prev.income, true);
@@ -612,7 +612,7 @@
     });
     var topContainer = el("reportTopCategories");
     if (cats.length === 0 || grand === 0) {
-      topContainer.innerHTML = '<p class="text-sm text-slate-400">' + t("noExpensesPeriod") + '</p>';
+      topContainer.innerHTML = '<p class="text-sm text-muted-2">' + t("noExpensesPeriod") + '</p>';
       return;
     }
     topContainer.innerHTML = cats.slice(0, 5).map(function (cat) {
@@ -621,12 +621,12 @@
       var color = CATEGORY_COLORS[cat] || "#8b5cf6";
       return (
         '<div class="flex items-center gap-3">' +
-          '<span class="inline-block h-3 w-3 shrink-0 rounded-full ring-2 ring-white shadow-sm" style="background:' + color + '"></span>' +
-          '<span class="w-24 shrink-0 text-sm font-semibold text-slate-700">' + escapeHtml(cat) + '</span>' +
-          '<div class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">' +
+          '<span class="inline-block h-3 w-3 shrink-0 rounded-full ring-2 ring-surface shadow-sm" style="background:' + color + '"></span>' +
+          '<span class="w-24 shrink-0 text-sm font-semibold text-ink-3">' + escapeHtml(cat) + '</span>' +
+          '<div class="h-2.5 flex-1 overflow-hidden rounded-full bg-subtle">' +
             '<div class="h-full rounded-full transition-all duration-500" style="width:' + pct + '%;background:' + color + '"></div>' +
           '</div>' +
-          '<span class="w-28 shrink-0 text-right text-sm font-medium text-slate-500">' + formatMoney(amt) + ' (' + pct + '%)</span>' +
+          '<span class="w-28 shrink-0 text-right text-sm font-medium text-muted">' + formatMoney(amt) + ' (' + pct + '%)</span>' +
         '</div>'
       );
     }).join("");
@@ -805,7 +805,7 @@
   function showImportHint(message, ok) {
     var hint = el("importHint");
     hint.textContent = message;
-    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
     hint.classList.remove("hidden");
   }
 
@@ -865,7 +865,7 @@
     var cats = Object.keys(state.budgets);
     if (cats.length === 0) {
       container.innerHTML =
-        '<p class="text-sm text-slate-400">' + t("noBudgets") + '</p>';
+        '<p class="text-sm text-muted-2">' + t("noBudgets") + '</p>';
       return;
     }
     var spend = currentMonthSpendByCategory();
@@ -876,37 +876,37 @@
       var barPct = Math.min(pct, 100);
       var color, statusText, statusClass;
       if (pct >= 100) {
-        color = "#ef4444"; // red
+        color = "rgb(var(--negative-500))";
         statusText = t("overBudget");
-        statusClass = "text-rose-600";
+        statusClass = "text-negative-600";
       } else if (pct >= 80) {
-        color = "#f59e0b"; // amber
+        color = "rgb(var(--warning-500))";
         statusText = t("nearLimit");
-        statusClass = "text-amber-600";
+        statusClass = "text-warning-600";
       } else {
-        color = "#10b981"; // green
+        color = "rgb(var(--positive-500))";
         statusText = t("onTrack");
-        statusClass = "text-emerald-600";
+        statusClass = "text-positive-600";
       }
       var catColor = CATEGORY_COLORS[cat] || "#64748b";
       return (
-        '<div class="fade-in rounded-2xl bg-gradient-to-br from-slate-50 to-slate-50/50 p-4 ring-1 ring-slate-100">' +
+        '<div class="fade-in rounded-2xl bg-gradient-to-br from-sunken to-sunken/50 p-4 ring-1 ring-subtle">' +
           '<div class="flex items-center justify-between">' +
-            '<span class="flex items-center gap-2 text-sm font-bold text-slate-800">' +
-              '<span class="inline-block h-3 w-3 rounded-full ring-2 ring-white shadow-sm" style="background:' + catColor + '"></span>' +
+            '<span class="flex items-center gap-2 text-sm font-bold text-ink-2">' +
+              '<span class="inline-block h-3 w-3 rounded-full ring-2 ring-surface shadow-sm" style="background:' + catColor + '"></span>' +
               escapeHtml(cat) +
             '</span>' +
-            '<span class="rounded-full px-2.5 py-0.5 text-xs font-bold ' + statusClass + ' ' + (pct >= 100 ? 'bg-rose-50' : pct >= 80 ? 'bg-amber-50' : 'bg-emerald-50') + '">' + statusText + '</span>' +
+            '<span class="rounded-full px-2.5 py-0.5 text-xs font-bold ' + statusClass + ' ' + (pct >= 100 ? 'bg-negative-50' : pct >= 80 ? 'bg-warning-50' : 'bg-positive-50') + '">' + statusText + '</span>' +
           '</div>' +
-          '<div class="mt-3 h-3 w-full overflow-hidden rounded-full bg-slate-100">' +
+          '<div class="mt-3 h-3 w-full overflow-hidden rounded-full bg-subtle">' +
             '<div class="h-full rounded-full transition-all duration-500" style="width:' + barPct + '%;background:' + color + '"></div>' +
           '</div>' +
-          '<div class="mt-2 flex items-center justify-between text-xs text-slate-500">' +
+          '<div class="mt-2 flex items-center justify-between text-xs text-muted">' +
             '<span class="font-medium">' + t("spent") + ' ' + formatMoney(spent) + '</span>' +
             '<span class="font-medium">' + t("limit") + ' ' + formatMoney(limit) + ' (' + pct.toFixed(0) + '%)</span>' +
           '</div>' +
           '<div class="mt-2.5 text-right">' +
-            '<button data-cat="' + escapeHtml(cat) + '" class="budget-del rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-500 transition hover:bg-rose-100">' + t("remove") + '</button>' +
+            '<button data-cat="' + escapeHtml(cat) + '" class="budget-del rounded-lg bg-negative-50 px-3 py-1.5 text-xs font-bold text-negative-500 transition hover:bg-negative-100">' + t("remove") + '</button>' +
           '</div>' +
         '</div>'
       );
@@ -926,7 +926,7 @@
   function showBudgetHint(message, ok) {
     var hint = el("budgetHint");
     hint.textContent = message;
-    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
     hint.classList.remove("hidden");
   }
 
@@ -956,7 +956,7 @@
   function showCatHint(message, ok) {
     var hint = el("catHint");
     hint.textContent = message;
-    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
     hint.classList.remove("hidden");
   }
 
@@ -965,7 +965,7 @@
     var names = Object.keys(customCategories).sort();
     if (names.length === 0) {
       container.innerHTML =
-        '<p class="text-sm text-slate-400">' + t("noCustomCategories") + '</p>';
+        '<p class="text-sm text-muted-2">' + t("noCustomCategories") + '</p>';
       return;
     }
     container.innerHTML = names.map(function (name) {
@@ -973,17 +973,17 @@
       var color = entry.color || CATEGORY_COLORS[name] || "#64748b";
       var kws = Array.isArray(entry.keywords) ? entry.keywords.join(", ") : "";
       return (
-        '<div class="flex items-center justify-between rounded-2xl bg-gradient-to-br from-slate-50 to-slate-50/50 p-3.5 ring-1 ring-slate-100">' +
+        '<div class="flex items-center justify-between rounded-2xl bg-gradient-to-br from-sunken to-sunken/50 p-3.5 ring-1 ring-subtle">' +
           '<div class="flex min-w-0 items-center gap-3">' +
-            '<span class="inline-block h-4 w-4 shrink-0 rounded-full ring-2 ring-white shadow-sm" style="background:' + color + '"></span>' +
+            '<span class="inline-block h-4 w-4 shrink-0 rounded-full ring-2 ring-surface shadow-sm" style="background:' + color + '"></span>' +
             '<div class="min-w-0">' +
-              '<p class="truncate text-sm font-bold text-slate-800">' + escapeHtml(name) + '</p>' +
-              '<p class="truncate text-xs text-slate-400">' + escapeHtml(kws || t("noKeywords")) + '</p>' +
+              '<p class="truncate text-sm font-bold text-ink-2">' + escapeHtml(name) + '</p>' +
+              '<p class="truncate text-xs text-muted-2">' + escapeHtml(kws || t("noKeywords")) + '</p>' +
             '</div>' +
           '</div>' +
           '<div class="flex shrink-0 items-center gap-1.5">' +
-            '<button data-edit="' + escapeHtml(name) + '" class="cat-edit rounded-lg bg-violet-50 px-2.5 py-1.5 text-xs font-bold text-violet-600 transition hover:bg-violet-100">' + t("edit") + '</button>' +
-            '<button data-del="' + escapeHtml(name) + '" class="cat-del rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-500 transition hover:bg-rose-100">' + t("delete") + '</button>' +
+            '<button data-edit="' + escapeHtml(name) + '" class="cat-edit rounded-lg bg-accent-50 px-2.5 py-1.5 text-xs font-bold text-accent-600 transition hover:bg-accent-100">' + t("edit") + '</button>' +
+            '<button data-del="' + escapeHtml(name) + '" class="cat-del rounded-lg bg-negative-50 px-2.5 py-1.5 text-xs font-bold text-negative-500 transition hover:bg-negative-100">' + t("delete") + '</button>' +
           '</div>' +
         '</div>'
       );
@@ -1080,7 +1080,7 @@
     var balanceEl = el("balance");
     balanceEl.textContent = formatMoney(balance);
     balanceEl.className = "mt-3 text-3xl font-extrabold tracking-tight " +
-      (balance < 0 ? "text-rose-600" : "text-violet-600");
+      (balance < 0 ? "text-negative-600" : "text-accent-600");
   }
 
   function renderChart() {
@@ -1098,7 +1098,7 @@
     });
 
     if (cats.length === 0 || grand === 0) {
-      container.innerHTML = '<p class="text-sm text-slate-400">' + t("noExpensesYet") + '</p>';
+      container.innerHTML = '<p class="text-sm text-muted-2">' + t("noExpensesYet") + '</p>';
       return;
     }
 
@@ -1109,13 +1109,13 @@
       return (
         '<div class="fade-in">' +
           '<div class="mb-1.5 flex items-center justify-between text-sm">' +
-            '<span class="flex items-center gap-2 font-semibold text-slate-700">' +
-              '<span class="inline-block h-3 w-3 rounded-full ring-2 ring-white shadow-sm" style="background:' + color + '"></span>' +
+            '<span class="flex items-center gap-2 font-semibold text-ink-3">' +
+              '<span class="inline-block h-3 w-3 rounded-full ring-2 ring-surface shadow-sm" style="background:' + color + '"></span>' +
               cat +
             '</span>' +
-            '<span class="font-medium text-slate-500">' + formatMoney(amt) + ' (' + pct + '%)</span>' +
+            '<span class="font-medium text-muted">' + formatMoney(amt) + ' (' + pct + '%)</span>' +
           '</div>' +
-          '<div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">' +
+          '<div class="h-2.5 w-full overflow-hidden rounded-full bg-subtle">' +
             '<div class="h-full rounded-full transition-all duration-500" style="width:' + pct + '%;background:' + color + '"></div>' +
           '</div>' +
         '</div>'
@@ -1191,23 +1191,23 @@
     body.innerHTML = visible.map(function (t) {
       var isIncome = t.type === "income";
       var sign = isIncome ? "+" : "-";
-      var amtClass = isIncome ? "text-emerald-600" : "text-rose-600";
+      var amtClass = isIncome ? "text-positive-600" : "text-negative-600";
       var color = CATEGORY_COLORS[t.category] || "#64748b";
       return (
         // The row stays a plain table row so screen readers can read its
         // cells; tapping anywhere on it opens the editor, and the button in
         // the description cell is the keyboard and screen-reader way in.
-        '<tr data-id="' + escapeHtml(t.id) + '" class="cursor-pointer border-b border-slate-50 last:border-0 transition hover:bg-violet-50/30">' +
-          '<td class="whitespace-nowrap px-3 py-3 text-slate-500">' + formatDate(t.date) + '</td>' +
+        '<tr data-id="' + escapeHtml(t.id) + '" class="cursor-pointer border-b border-sunken last:border-0 transition hover:bg-accent-50/30">' +
+          '<td class="whitespace-nowrap px-3 py-3 text-muted">' + formatDate(t.date) + '</td>' +
           '<td class="px-3 py-3">' +
             '<button type="button" data-edit-id="' + escapeHtml(t.id) + '" aria-label="' +
               escapeHtml(I18n.t("editRowHint", { desc: t.description || t.category })) + '"' +
-              ' class="-mx-1 rounded-md px-1 text-left font-medium text-slate-800 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400">' +
+              ' class="-mx-1 rounded-md px-1 text-left font-medium text-ink-2 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400">' +
               escapeHtml(t.description || "—") +
             '</button>' +
           '</td>' +
           '<td class="px-3 py-3">' +
-            '<span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">' +
+            '<span class="inline-flex items-center gap-1.5 rounded-full bg-subtle px-2.5 py-1 text-xs font-semibold text-ink-4">' +
               '<span class="inline-block h-2 w-2 rounded-full" style="background:' + color + '"></span>' +
               escapeHtml(t.category) +
             '</span>' +
@@ -1253,7 +1253,7 @@
   function showHint(message, ok) {
     var hint = el("smartHint");
     hint.textContent = message;
-    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
+    hint.className = "mt-3 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
     hint.classList.remove("hidden");
   }
 
@@ -1430,7 +1430,7 @@
   function showAuthMessage(message, ok) {
     var msg = el("authMessage");
     msg.textContent = message;
-    msg.className = "mt-4 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
+    msg.className = "mt-4 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
     msg.classList.remove("hidden");
   }
 
@@ -1446,13 +1446,13 @@
     var signinForm = el("signinForm");
     var registerForm = el("registerForm");
     if (tab === "register") {
-      signinTab.className = "flex-1 rounded-xl px-3 py-2.5 text-slate-400 transition";
-      registerTab.className = "flex-1 rounded-xl bg-white px-3 py-2.5 text-violet-700 shadow-soft transition";
+      signinTab.className = "flex-1 rounded-xl px-3 py-2.5 text-muted-2 transition";
+      registerTab.className = "flex-1 rounded-xl bg-surface px-3 py-2.5 text-accent-700 shadow-soft transition";
       signinForm.classList.add("hidden");
       registerForm.classList.remove("hidden");
     } else {
-      signinTab.className = "flex-1 rounded-xl bg-white px-3 py-2.5 text-violet-700 shadow-soft transition";
-      registerTab.className = "flex-1 rounded-xl px-3 py-2.5 text-slate-400 transition";
+      signinTab.className = "flex-1 rounded-xl bg-surface px-3 py-2.5 text-accent-700 shadow-soft transition";
+      registerTab.className = "flex-1 rounded-xl px-3 py-2.5 text-muted-2 transition";
       signinForm.classList.remove("hidden");
       registerForm.classList.add("hidden");
     }
@@ -1668,7 +1668,7 @@
   function showAuthMessage(message, ok) {
     var msg = el("authMessage");
     msg.textContent = message;
-    msg.className = "mt-4 text-xs font-medium " + (ok ? "text-emerald-600" : "text-rose-600");
+    msg.className = "mt-4 text-xs font-medium " + (ok ? "text-positive-600" : "text-negative-600");
     msg.classList.remove("hidden");
   }
 
@@ -1722,8 +1722,8 @@
       var isActive = id === active;
       html +=
         '<button data-theme="' + id + '" class="theme-option flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ' +
-          (isActive ? "bg-violet-50 font-bold text-violet-600" : "text-slate-600 hover:bg-slate-50") + '">' +
-          '<span class="inline-block h-5 w-5 shrink-0 rounded-full ring-2 ring-white shadow-sm" style="background:' + th.colors[600] + '"></span>' +
+          (isActive ? "bg-accent-50 font-bold text-accent-600" : "text-ink-4 hover:bg-sunken") + '">' +
+          '<span class="inline-block h-5 w-5 shrink-0 rounded-full ring-2 ring-surface shadow-sm" style="background:' + th.colors[600] + '"></span>' +
           '<span>' + escapeHtml(label) + '</span>' +
           (isActive ? '<svg class="ml-auto h-4 w-4" viewBox="0 0 16 16" fill="none"><path d="M3.5 8L6.5 11L12.5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') +
         '</button>';
@@ -1764,11 +1764,11 @@
     // Update tab button styles.
     Array.prototype.forEach.call(document.querySelectorAll(".app-tab"), function (btn) {
       var isActive = btn.getAttribute("data-tab") === tab;
-      btn.classList.toggle("border-violet-600", isActive);
-      btn.classList.toggle("text-violet-600", isActive);
+      btn.classList.toggle("border-accent-600", isActive);
+      btn.classList.toggle("text-accent-600", isActive);
       btn.classList.toggle("font-bold", isActive);
       btn.classList.toggle("border-transparent", !isActive);
-      btn.classList.toggle("text-slate-400", !isActive);
+      btn.classList.toggle("text-muted-2", !isActive);
       btn.classList.toggle("font-medium", !isActive);
     });
     // Re-render the active tab's dynamic content.
@@ -1818,11 +1818,11 @@
     var indicator = el("syncStatus");
     if (!indicator) return;
     var icons = {
-      synced:  { icon: "☁️", label: "Synced",  cls: "bg-emerald-100 text-emerald-700" },
-      pending: { icon: "⏳", label: "Syncing", cls: "bg-sky-100 text-sky-700" },
-      error:   { icon: "⚠️", label: "Sync error", cls: "bg-rose-100 text-rose-700" },
-      offline: { icon: "📡", label: "Offline", cls: "bg-amber-100 text-amber-700" },
-      local:   { icon: "💾", label: "Local",   cls: "bg-slate-100 text-slate-500" }
+      synced:  { icon: "☁️", label: "Synced",  cls: "bg-positive-100 text-positive-700" },
+      pending: { icon: "⏳", label: "Syncing", cls: "bg-info-100 text-info-700" },
+      error:   { icon: "⚠️", label: "Sync error", cls: "bg-negative-100 text-negative-700" },
+      offline: { icon: "📡", label: "Offline", cls: "bg-warning-100 text-warning-700" },
+      local:   { icon: "💾", label: "Local",   cls: "bg-subtle text-muted" }
     };
     var s = icons[status] || icons.local;
     var pending = Sync && Sync.getPendingCount ? Sync.getPendingCount() : 0;

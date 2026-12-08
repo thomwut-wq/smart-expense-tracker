@@ -84,42 +84,42 @@
     ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
   </style>
 </head>
-<body class="h-full bg-violet-50/30 text-slate-800 antialiased">
+<body class="h-full bg-canvas text-ink-2 antialiased">
   <div class="min-h-full">
     <!-- Auth screen (login / register) -->
-    <section id="authScreen" class="flex min-h-screen items-center justify-center bg-gradient-to-br from-violet-100 via-pink-50 to-amber-50 px-4 py-10">
+    <section id="authScreen" class="flex min-h-screen items-center justify-center bg-gradient-to-br from-accent-100 via-accent2-50 to-warning-50 px-4 py-10">
       <div class="w-full max-w-md fade-in">
         <div class="mb-8 flex flex-col items-center gap-3 text-center">
-          <div class="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-violet-500 to-purple-600 shadow-float overflow-hidden">
+          <div class="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-accent-500 to-accent2-600 shadow-float overflow-hidden">
             <img src="./icon.svg" alt="Logo" class="h-full w-full object-cover" />
           </div>
-          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900" data-i18n="appTitle">Smart Expense Tracker</h1>
-          <p class="text-sm text-slate-500" data-i18n="appTagline">Type naturally &mdash; we'll do the bookkeeping.</p>
+          <h1 class="text-2xl font-extrabold tracking-tight text-ink" data-i18n="appTitle">Smart Expense Tracker</h1>
+          <p class="text-sm text-muted" data-i18n="appTagline">Type naturally &mdash; we'll do the bookkeeping.</p>
         </div>
 
-        <div class="rounded-3xl bg-white/80 p-7 shadow-float ring-1 ring-violet-100 backdrop-blur-sm">
+        <div class="rounded-3xl bg-surface/80 p-7 shadow-float ring-1 ring-accent-100 backdrop-blur-sm">
           <!-- Tabs -->
-          <div class="mb-6 flex rounded-2xl bg-violet-50 p-1 text-sm font-semibold">
+          <div class="mb-6 flex rounded-2xl bg-accent-50 p-1 text-sm font-semibold">
             <button id="tabSignin" type="button"
-              class="flex-1 rounded-xl bg-white px-3 py-2.5 text-violet-700 shadow-soft transition" data-i18n="signin">Sign in</button>
+              class="flex-1 rounded-xl bg-surface px-3 py-2.5 text-accent-700 shadow-soft transition" data-i18n="signin">Sign in</button>
             <button id="tabRegister" type="button"
-              class="flex-1 rounded-xl px-3 py-2.5 text-slate-400 transition" data-i18n="createAccount">Create account</button>
+              class="flex-1 rounded-xl px-3 py-2.5 text-muted-2 transition" data-i18n="createAccount">Create account</button>
           </div>
 
           <!-- Sign in form -->
           <form id="signinForm" class="space-y-4">
             <label class="block">
-              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="username">Username</span>
+              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="username">Username</span>
               <input id="signinUsername" type="text" autocomplete="username" required
-                class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <label class="block">
-              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="password">Password</span>
+              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="password">Password</span>
               <input id="signinPassword" type="password" autocomplete="current-password" required
-                class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <button type="submit"
-              class="w-full rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-violet-700 hover:to-purple-700 active:scale-[0.98]" data-i18n="signin">
+              class="w-full rounded-xl bg-gradient-to-r from-accent-600 to-accent2-600 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-accent-700 hover:to-accent2-700 active:scale-[0.98]" data-i18n="signin">
               Sign in
             </button>
           </form>
@@ -127,22 +127,22 @@
           <!-- Register form -->
           <form id="registerForm" class="hidden space-y-4">
             <label class="block">
-              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="username">Username</span>
+              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="username">Username</span>
               <input id="registerUsername" type="text" autocomplete="username" required
-                class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <label class="block">
-              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="password">Password</span>
+              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="password">Password</span>
               <input id="registerPassword" type="password" autocomplete="new-password" required
-                class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <label class="block">
-              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="confirmPassword">Confirm password</span>
+              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="confirmPassword">Confirm password</span>
               <input id="registerConfirm" type="password" autocomplete="new-password" required
-                class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <button type="submit"
-              class="w-full rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-violet-700 hover:to-purple-700 active:scale-[0.98]" data-i18n="createAccount">
+              class="w-full rounded-xl bg-gradient-to-r from-accent-600 to-accent2-600 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-accent-700 hover:to-accent2-700 active:scale-[0.98]" data-i18n="createAccount">
               Create account
             </button>
           </form>
@@ -150,7 +150,7 @@
           <p id="authMessage" class="mt-4 hidden text-xs"></p>
         </div>
 
-        <p class="mt-5 text-center text-xs text-slate-400" data-i18n="accountsNote">
+        <p class="mt-5 text-center text-xs text-muted-2" data-i18n="accountsNote">
           Accounts are stored locally in your browser. Each account keeps its own transactions.
         </p>
       </div>
@@ -160,7 +160,7 @@
     <div id="appScreen" class="hidden">
 
     <!-- Session timeout warning banner -->
-    <div id="sessionWarning" class="fixed inset-x-0 top-0 z-[60] hidden bg-gradient-to-r from-amber-400 to-orange-400 text-white shadow-float">
+    <div id="sessionWarning" class="fixed inset-x-0 top-0 z-[60] hidden bg-gradient-to-r from-warning-400 to-warning-500 text-white shadow-float">
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 text-sm">
         <p id="sessionWarningText" class="font-medium"></p>
         <button id="sessionStayBtn" type="button"
@@ -170,7 +170,7 @@
     </div>
 
     <!-- Header -->
-    <header class="bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 text-white shadow-float">
+    <header class="bg-gradient-to-r from-accent-600 via-accent2-600 to-accent2-600 text-white shadow-float">
       <div class="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div class="flex min-w-0 items-center gap-3">
@@ -192,7 +192,7 @@
                 <span id="themeLabel" class="sr-only lg:not-sr-only">Violet</span>
                 <svg class="h-3 w-3 opacity-70" viewBox="0 0 12 12" fill="none"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
-              <div id="themeDropdown" class="hidden absolute left-0 top-full z-50 mt-2 w-48 lg:left-auto lg:right-0 rounded-2xl bg-white p-2 shadow-float ring-1 ring-slate-100">
+              <div id="themeDropdown" class="hidden absolute left-0 top-full z-50 mt-2 w-48 lg:left-auto lg:right-0 rounded-2xl bg-surface p-2 shadow-float ring-1 ring-subtle">
                 <div id="themeOptions" class="space-y-0.5"></div>
               </div>
             </div>
@@ -219,13 +219,13 @@
     </header>
 
     <!-- Tab navigation -->
-    <nav class="sticky top-0 z-40 border-b border-slate-200/60 bg-white/80 backdrop-blur-md">
+    <nav class="sticky top-0 z-40 border-b border-line/60 bg-surface/80 backdrop-blur-md">
       <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div class="flex gap-1 overflow-x-auto">
-          <button data-tab="dashboard" class="app-tab whitespace-nowrap border-b-[3px] border-violet-600 px-5 py-3.5 text-sm font-bold text-violet-600 transition" data-i18n="tabDashboard">Dashboard</button>
-          <button data-tab="transactions" class="app-tab whitespace-nowrap border-b-[3px] border-transparent px-5 py-3.5 text-sm font-medium text-slate-400 transition hover:text-slate-600" data-i18n="tabTransactions">Transactions</button>
-          <button data-tab="budgets" class="app-tab whitespace-nowrap border-b-[3px] border-transparent px-5 py-3.5 text-sm font-medium text-slate-400 transition hover:text-slate-600" data-i18n="tabBudgets">Budgets</button>
-          <button data-tab="settings" class="app-tab whitespace-nowrap border-b-[3px] border-transparent px-5 py-3.5 text-sm font-medium text-slate-400 transition hover:text-slate-600" data-i18n="tabSettings">Settings</button>
+          <button data-tab="dashboard" class="app-tab whitespace-nowrap border-b-[3px] border-accent-600 px-5 py-3.5 text-sm font-bold text-accent-600 transition" data-i18n="tabDashboard">Dashboard</button>
+          <button data-tab="transactions" class="app-tab whitespace-nowrap border-b-[3px] border-transparent px-5 py-3.5 text-sm font-medium text-muted-2 transition hover:text-ink-4" data-i18n="tabTransactions">Transactions</button>
+          <button data-tab="budgets" class="app-tab whitespace-nowrap border-b-[3px] border-transparent px-5 py-3.5 text-sm font-medium text-muted-2 transition hover:text-ink-4" data-i18n="tabBudgets">Budgets</button>
+          <button data-tab="settings" class="app-tab whitespace-nowrap border-b-[3px] border-transparent px-5 py-3.5 text-sm font-medium text-muted-2 transition hover:text-ink-4" data-i18n="tabSettings">Settings</button>
         </div>
       </div>
     </nav>
@@ -236,44 +236,44 @@
       <div id="tab-panel-dashboard" class="tab-panel space-y-6">
         <!-- Summary cards -->
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div class="rounded-3xl bg-gradient-to-br from-emerald-50 to-teal-50 p-6 shadow-card ring-1 ring-emerald-100/50">
+          <div class="rounded-3xl bg-gradient-to-br from-positive-50 to-positive-50 p-6 shadow-card ring-1 ring-positive-100/50">
             <div class="flex items-center gap-2">
-              <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-lg">📈</div>
-              <p class="text-sm font-semibold text-emerald-700" data-i18n="totalIncome">Total Income</p>
+              <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-positive-100 text-lg">📈</div>
+              <p class="text-sm font-semibold text-positive-700" data-i18n="totalIncome">Total Income</p>
             </div>
-            <p id="totalIncome" class="mt-3 text-3xl font-extrabold tracking-tight text-emerald-600">0.00</p>
+            <p id="totalIncome" class="mt-3 text-3xl font-extrabold tracking-tight text-positive-600">0.00</p>
           </div>
-          <div class="rounded-3xl bg-gradient-to-br from-rose-50 to-pink-50 p-6 shadow-card ring-1 ring-rose-100/50">
+          <div class="rounded-3xl bg-gradient-to-br from-negative-50 to-negative-50 p-6 shadow-card ring-1 ring-negative-100/50">
             <div class="flex items-center gap-2">
-              <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-100 text-lg">📉</div>
-              <p class="text-sm font-semibold text-rose-700" data-i18n="totalExpenses">Total Expenses</p>
+              <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-negative-100 text-lg">📉</div>
+              <p class="text-sm font-semibold text-negative-700" data-i18n="totalExpenses">Total Expenses</p>
             </div>
-            <p id="totalExpense" class="mt-3 text-3xl font-extrabold tracking-tight text-rose-600">0.00</p>
+            <p id="totalExpense" class="mt-3 text-3xl font-extrabold tracking-tight text-negative-600">0.00</p>
           </div>
-          <div class="rounded-3xl bg-gradient-to-br from-violet-50 to-purple-50 p-6 shadow-card ring-1 ring-violet-100/50">
+          <div class="rounded-3xl bg-gradient-to-br from-accent-50 to-accent2-50 p-6 shadow-card ring-1 ring-accent-100/50">
             <div class="flex items-center gap-2">
-              <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-100 text-lg">💰</div>
-              <p class="text-sm font-semibold text-violet-700" data-i18n="balance">Balance</p>
+              <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-100 text-lg">💰</div>
+              <p class="text-sm font-semibold text-accent-700" data-i18n="balance">Balance</p>
             </div>
-            <p id="balance" class="mt-3 text-3xl font-extrabold tracking-tight text-violet-600">0.00</p>
+            <p id="balance" class="mt-3 text-3xl font-extrabold tracking-tight text-accent-600">0.00</p>
           </div>
         </section>
 
         <!-- Smart input (quick add) -->
-        <section class="rounded-3xl bg-white p-6 shadow-card ring-1 ring-slate-100">
-          <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+        <section class="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
             <span>✨</span> <span data-i18n="smartInput">Smart Input</span>
           </h2>
-          <p class="mt-1.5 text-sm text-slate-400">
-            <span data-i18n="smartInputTry">Try:</span> <button type="button" class="example-chip font-semibold text-violet-600 hover:text-violet-700 hover:underline">Spent 150 baht on lunch today</button>
-            or <button type="button" class="example-chip font-semibold text-violet-600 hover:text-violet-700 hover:underline">Earned 5000 baht from freelance</button>
+          <p class="mt-1.5 text-sm text-muted-2">
+            <span data-i18n="smartInputTry">Try:</span> <button type="button" class="example-chip font-semibold text-accent-600 hover:text-accent-700 hover:underline">Spent 150 baht on lunch today</button>
+            or <button type="button" class="example-chip font-semibold text-accent-600 hover:text-accent-700 hover:underline">Earned 5000 baht from freelance</button>
           </p>
           <div class="mt-4 flex gap-2">
             <input id="smartInput" type="text" autocomplete="off"
               placeholder="e.g. Paid 1200 electricity bill" data-i18n-placeholder="smartInputPlaceholder"
-              class="min-w-0 flex-1 rounded-2xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+              class="min-w-0 flex-1 rounded-2xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             <button id="smartParseBtn"
-              class="shrink-0 rounded-2xl bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-3 text-sm font-bold text-white shadow-soft transition hover:from-violet-700 hover:to-purple-700 active:scale-95" data-i18n="add">
+              class="shrink-0 rounded-2xl bg-gradient-to-r from-accent-600 to-accent2-600 px-6 py-3 text-sm font-bold text-white shadow-soft transition hover:from-accent-700 hover:to-accent2-700 active:scale-95" data-i18n="add">
               Add
             </button>
           </div>
@@ -281,60 +281,60 @@
         </section>
 
         <!-- Reports / period summary -->
-        <section class="rounded-3xl bg-white p-6 shadow-card ring-1 ring-slate-100">
+        <section class="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+            <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
               <span>📅</span> <span data-i18n="reports">Reports</span>
             </h2>
             <div class="flex flex-wrap items-center gap-2 sm:flex-nowrap">
               <!-- Period toggle -->
-              <div class="flex w-full rounded-2xl bg-slate-100 p-1 text-xs font-semibold sm:w-auto">
+              <div class="flex w-full rounded-2xl bg-subtle p-1 text-xs font-semibold sm:w-auto">
                 <button id="reportTabWeek" type="button"
-                  class="flex-1 rounded-xl bg-white px-4 py-2 text-slate-900 shadow-soft transition sm:flex-none" data-i18n="week">Week</button>
+                  class="flex-1 rounded-xl bg-surface px-4 py-2 text-ink shadow-soft transition sm:flex-none" data-i18n="week">Week</button>
                 <button id="reportTabMonth" type="button"
-                  class="flex-1 rounded-xl px-4 py-2 text-slate-400 transition sm:flex-none" data-i18n="month">Month</button>
+                  class="flex-1 rounded-xl px-4 py-2 text-muted-2 transition sm:flex-none" data-i18n="month">Month</button>
               </div>
               <!-- Prev / next -->
               <button id="reportPrev" type="button" aria-label="Previous period"
-                class="rounded-xl border-2 border-slate-200 px-3 py-2 text-sm text-slate-500 transition hover:border-violet-300 hover:bg-violet-50">‹</button>
-              <span id="reportRange" class="min-w-[140px] flex-1 text-center sm:flex-none text-sm font-bold text-slate-700"></span>
+                class="rounded-xl border-2 border-line px-3 py-2 text-sm text-muted transition hover:border-accent-300 hover:bg-accent-50">‹</button>
+              <span id="reportRange" class="min-w-[140px] flex-1 text-center sm:flex-none text-sm font-bold text-ink-3"></span>
               <button id="reportNext" type="button" aria-label="Next period"
-                class="rounded-xl border-2 border-slate-200 px-3 py-2 text-sm text-slate-500 transition hover:border-violet-300 hover:bg-violet-50">›</button>
+                class="rounded-xl border-2 border-line px-3 py-2 text-sm text-muted transition hover:border-accent-300 hover:bg-accent-50">›</button>
               <button id="reportToday" type="button"
-                class="rounded-xl bg-violet-50 px-3 py-2 text-xs font-bold text-violet-600 transition hover:bg-violet-100" data-i18n="today">Today</button>
+                class="rounded-xl bg-accent-50 px-3 py-2 text-xs font-bold text-accent-600 transition hover:bg-accent-100" data-i18n="today">Today</button>
             </div>
           </div>
 
           <!-- Period stat cards -->
           <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div class="rounded-2xl bg-gradient-to-br from-emerald-50/60 to-teal-50/40 p-5 ring-1 ring-emerald-100/40">
+            <div class="rounded-2xl bg-gradient-to-br from-positive-50/60 to-positive-50/40 p-5 ring-1 ring-positive-100/40">
               <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold text-slate-500" data-i18n="periodIncome">Period income</p>
+                <p class="text-xs font-semibold text-muted" data-i18n="periodIncome">Period income</p>
                 <span id="reportIncomeDelta" class="hidden text-xs font-bold"></span>
               </div>
-              <p id="reportIncome" class="mt-2 text-2xl font-extrabold text-emerald-600">0.00</p>
+              <p id="reportIncome" class="mt-2 text-2xl font-extrabold text-positive-600">0.00</p>
             </div>
-            <div class="rounded-2xl bg-gradient-to-br from-rose-50/60 to-pink-50/40 p-5 ring-1 ring-rose-100/40">
+            <div class="rounded-2xl bg-gradient-to-br from-negative-50/60 to-negative-50/40 p-5 ring-1 ring-negative-100/40">
               <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold text-slate-500" data-i18n="periodExpenses">Period expenses</p>
+                <p class="text-xs font-semibold text-muted" data-i18n="periodExpenses">Period expenses</p>
                 <span id="reportExpenseDelta" class="hidden text-xs font-bold"></span>
               </div>
-              <p id="reportExpense" class="mt-2 text-2xl font-extrabold text-rose-600">0.00</p>
+              <p id="reportExpense" class="mt-2 text-2xl font-extrabold text-negative-600">0.00</p>
             </div>
-            <div class="rounded-2xl bg-gradient-to-br from-violet-50/60 to-purple-50/40 p-5 ring-1 ring-violet-100/40">
+            <div class="rounded-2xl bg-gradient-to-br from-accent-50/60 to-accent2-50/40 p-5 ring-1 ring-accent-100/40">
               <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold text-slate-500" data-i18n="periodBalance">Period balance</p>
+                <p class="text-xs font-semibold text-muted" data-i18n="periodBalance">Period balance</p>
                 <span id="reportBalanceDelta" class="hidden text-xs font-bold"></span>
               </div>
-              <p id="reportBalance" class="mt-2 text-2xl font-extrabold text-slate-900">0.00</p>
+              <p id="reportBalance" class="mt-2 text-2xl font-extrabold text-ink">0.00</p>
             </div>
           </div>
 
           <!-- Top categories in period -->
           <div class="mt-5">
-            <p class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="topCategories">Top categories this period</p>
+            <p class="mb-3 text-xs font-bold uppercase tracking-wider text-muted-2" data-i18n="topCategories">Top categories this period</p>
             <div id="reportTopCategories" class="space-y-2">
-              <p class="text-sm text-slate-300">No expenses in this period.</p>
+              <p class="text-sm text-faint">No expenses in this period.</p>
             </div>
           </div>
         </section>
@@ -342,32 +342,32 @@
         <!-- Charts row -->
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <!-- Trend line chart -->
-          <section class="rounded-3xl bg-white p-6 shadow-card ring-1 ring-slate-100">
+          <section class="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+              <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
                 <span>📈</span> <span data-i18n="spendingTrend">Spending Trend</span>
               </h2>
-              <div class="flex items-center gap-4 text-xs text-slate-400">
+              <div class="flex items-center gap-4 text-xs text-muted-2">
                 <span class="flex items-center gap-1.5">
-                  <span class="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400"></span> <span data-i18n="income">Income</span>
+                  <span class="inline-block h-2.5 w-2.5 rounded-full bg-positive-400"></span> <span data-i18n="income">Income</span>
                 </span>
                 <span class="flex items-center gap-1.5">
-                  <span class="inline-block h-2.5 w-2.5 rounded-full bg-rose-400"></span> <span data-i18n="totalExpenses">Expenses</span>
+                  <span class="inline-block h-2.5 w-2.5 rounded-full bg-negative-400"></span> <span data-i18n="totalExpenses">Expenses</span>
                 </span>
               </div>
             </div>
             <div id="trendChart" class="mt-4">
-              <p class="text-sm text-slate-300">No transactions yet.</p>
+              <p class="text-sm text-faint">No transactions yet.</p>
             </div>
           </section>
 
           <!-- Category breakdown -->
-          <section class="rounded-3xl bg-white p-6 shadow-card ring-1 ring-slate-100">
-            <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+          <section class="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle">
+            <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
               <span>📊</span> <span data-i18n="expensesByCategory">Expenses by Category</span>
             </h2>
             <div id="categoryChart" class="mt-4 space-y-3">
-              <p class="text-sm text-slate-300">No expenses yet.</p>
+              <p class="text-sm text-faint">No expenses yet.</p>
             </div>
           </section>
         </div>
@@ -376,56 +376,56 @@
       <!-- ==================== TAB: TRANSACTIONS ==================== -->
       <div id="tab-panel-transactions" class="tab-panel hidden space-y-6">
         <!-- Manual form -->
-        <section class="rounded-3xl bg-white p-6 shadow-card ring-1 ring-slate-100">
-          <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+        <section class="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
             <span>📝</span> <span data-i18n="addTransaction">Add Transaction</span>
           </h2>
           <form id="manualForm" class="mt-4 space-y-4">
             <div class="grid grid-cols-2 gap-3">
               <label class="block">
-                <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="type">Type</span>
+                <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="type">Type</span>
                 <select id="fType"
-                  class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100">
+                  class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
                   <option value="expense" data-i18n="expense">Expense</option>
                   <option value="income" data-i18n="income">Income</option>
                 </select>
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="amount">Amount</span>
+                <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="amount">Amount</span>
                 <input id="fAmount" type="number" step="0.01" min="0" required
-                  class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+                  class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
               </label>
             </div>
             <label class="block">
-              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400"><span data-i18n="date">Date</span> <span class="font-normal text-slate-300" data-i18n="dateHint">(leave empty for today)</span></span>
+              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2"><span data-i18n="date">Date</span> <span class="font-normal text-faint" data-i18n="dateHint">(leave empty for today)</span></span>
               <input id="fDate" type="date"
-                class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <label class="block">
-              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="category">Category</span>
+              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="category">Category</span>
               <select id="fCategory"
-                class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100"></select>
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100"></select>
             </label>
             <label class="block">
-              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="description">Description</span>
+              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="description">Description</span>
               <input id="fDescription" type="text" autocomplete="off" placeholder="Optional" data-i18n-placeholder="descriptionPlaceholder"
-                class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <button type="submit"
-              class="w-full rounded-xl bg-gradient-to-r from-slate-800 to-slate-900 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-slate-700 hover:to-slate-800 active:scale-[0.98]" data-i18n="addTransaction">
+              class="w-full rounded-xl bg-gradient-to-r from-ink-2 to-ink px-4 py-3 text-sm font-bold text-surface shadow-soft transition hover:from-ink-3 hover:to-ink-2 active:scale-[0.98]" data-i18n="addTransaction">
               Add Transaction
             </button>
           </form>
         </section>
 
         <!-- Transactions table -->
-        <section class="rounded-3xl bg-white p-6 shadow-card ring-1 ring-slate-100">
+        <section class="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle">
           <div class="flex items-center justify-between">
-            <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+            <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
               <span>📒</span> <span data-i18n="transactionHistory">Transaction History</span>
             </h2>
             <button id="clearAllBtn"
-              class="hidden rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-100" data-i18n="clearAll">
+              class="hidden rounded-xl bg-negative-50 px-3 py-2 text-xs font-bold text-negative-600 transition hover:bg-negative-100" data-i18n="clearAll">
               Clear all
             </button>
           </div>
@@ -433,32 +433,32 @@
           <!-- Search & filter bar -->
           <div class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <input id="filterSearch" type="text" autocomplete="off" placeholder="🔍 Search description…" data-i18n-placeholder="searchPlaceholder"
-              class="rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+              class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-2.5 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             <select id="filterType"
-              class="rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100">
+              class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-2.5 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
               <option value="" data-i18n="allTypes">All types</option>
               <option value="expense" data-i18n="expense">Expense</option>
               <option value="income" data-i18n="income">Income</option>
             </select>
             <select id="filterCategory"
-              class="rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100">
+              class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-2.5 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
               <option value="" data-i18n="allCategories">All categories</option>
             </select>
           </div>
           <div class="mt-2.5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <span class="text-xs font-semibold uppercase tracking-wide text-slate-400 sm:shrink-0" data-i18n="dateRange">Date range</span>
+            <span class="text-xs font-semibold uppercase tracking-wide text-muted-2 sm:shrink-0" data-i18n="dateRange">Date range</span>
             <div class="flex items-center gap-2">
               <input id="filterFrom" type="date" title="From date"
-                class="w-full min-w-0 rounded-xl border-2 border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 sm:w-auto" />
-              <span class="shrink-0 text-slate-300">–</span>
+                class="w-full min-w-0 rounded-xl border-2 border-line bg-sunken/50 px-3 py-2.5 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:w-auto" />
+              <span class="shrink-0 text-faint">–</span>
               <input id="filterTo" type="date" title="To date"
-                class="w-full min-w-0 rounded-xl border-2 border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 sm:w-auto" />
+                class="w-full min-w-0 rounded-xl border-2 border-line bg-sunken/50 px-3 py-2.5 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:w-auto" />
             </div>
           </div>
           <div class="mt-2.5 flex items-center justify-between">
-            <p id="filterCount" class="text-xs font-medium text-slate-400"></p>
+            <p id="filterCount" class="text-xs font-medium text-muted-2"></p>
             <button id="filterReset" type="button"
-              class="hidden rounded-xl bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-600 transition hover:bg-violet-100" data-i18n="resetFilters">
+              class="hidden rounded-xl bg-accent-50 px-3 py-1.5 text-xs font-bold text-accent-600 transition hover:bg-accent-100" data-i18n="resetFilters">
               Reset filters
             </button>
           </div>
@@ -466,7 +466,7 @@
           <div class="mt-4 overflow-x-auto">
             <table class="min-w-full text-sm">
               <thead>
-                <tr class="border-b-2 border-slate-100 text-left text-xs font-bold uppercase tracking-wider text-slate-400">
+                <tr class="border-b-2 border-subtle text-left text-xs font-bold uppercase tracking-wider text-muted-2">
                   <th class="px-3 py-3" data-i18n="thDate">Date</th>
                   <th class="px-3 py-3" data-i18n="thDescription">Description</th>
                   <th class="px-3 py-3" data-i18n="thCategory">Category</th>
@@ -475,10 +475,10 @@
               </thead>
               <tbody id="txBody"></tbody>
             </table>
-            <p id="emptyState" class="py-12 text-center text-sm text-slate-300" data-i18n="noTransactionsAdd">
+            <p id="emptyState" class="py-12 text-center text-sm text-faint" data-i18n="noTransactionsAdd">
               No transactions yet. Add one above to get started.
             </p>
-            <p id="noMatchState" class="hidden py-12 text-center text-sm text-slate-300" data-i18n="noMatch">
+            <p id="noMatchState" class="hidden py-12 text-center text-sm text-faint" data-i18n="noMatch">
               No transactions match your filters.
             </p>
           </div>
@@ -487,28 +487,28 @@
 
       <!-- ==================== TAB: BUDGETS ==================== -->
       <div id="tab-panel-budgets" class="tab-panel hidden space-y-6">
-        <section class="rounded-3xl bg-white p-6 shadow-card ring-1 ring-slate-100">
+        <section class="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle">
           <div class="flex items-center justify-between">
-            <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+            <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
               <span>🎯</span> <span data-i18n="monthlyBudgets">Monthly Budgets</span>
             </h2>
-            <p class="text-xs font-medium text-slate-400" data-i18n="comparedThisMonth">Compared with this month's spend</p>
+            <p class="text-xs font-medium text-muted-2" data-i18n="comparedThisMonth">Compared with this month's spend</p>
           </div>
 
           <!-- Add budget form -->
           <form id="budgetForm" class="mt-4 flex flex-wrap items-end gap-3">
             <label class="block flex-1 min-w-[140px]">
-              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="category">Category</span>
+              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="category">Category</span>
               <select id="budgetCategory"
-                class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100"></select>
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100"></select>
             </label>
             <label class="block w-36">
-              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="limitPerMonth">Limit / month</span>
+              <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="limitPerMonth">Limit / month</span>
               <input id="budgetAmount" type="number" step="0.01" min="0" required placeholder="e.g. 5000"
-                class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+                class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             </label>
             <button type="submit"
-              class="rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-3 text-sm font-bold text-white shadow-soft transition hover:from-violet-700 hover:to-purple-700 active:scale-95" data-i18n="set">
+              class="rounded-xl bg-gradient-to-r from-accent-600 to-accent2-600 px-6 py-3 text-sm font-bold text-white shadow-soft transition hover:from-accent-700 hover:to-accent2-700 active:scale-95" data-i18n="set">
               Set
             </button>
           </form>
@@ -516,7 +516,7 @@
 
           <!-- Budget list -->
           <div id="budgetList" class="mt-5 space-y-3">
-            <p class="text-sm text-slate-300">No budgets set yet. Add one above to track spending limits.</p>
+            <p class="text-sm text-faint">No budgets set yet. Add one above to track spending limits.</p>
           </div>
         </section>
       </div>
@@ -524,11 +524,11 @@
       <!-- ==================== TAB: SETTINGS ==================== -->
       <div id="tab-panel-settings" class="tab-panel hidden space-y-6">
         <!-- Custom categories -->
-        <section class="rounded-3xl bg-white p-6 shadow-card ring-1 ring-slate-100">
-          <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+        <section class="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
             <span>🏷️</span> <span data-i18n="categories">Categories</span>
           </h2>
-          <p class="mt-1.5 text-sm text-slate-400" data-i18n="categoriesDesc">
+          <p class="mt-1.5 text-sm text-muted-2" data-i18n="categoriesDesc">
             Add your own categories or edit the color and keywords used by
             Smart Input to detect them.
           </p>
@@ -537,19 +537,19 @@
           <form id="categoryForm" class="mt-4 space-y-3">
             <div class="flex gap-2">
               <input id="catName" type="text" placeholder="Category name" autocomplete="off" data-i18n-placeholder="categoryName"
-                class="flex-1 rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+                class="flex-1 rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
               <input id="catColor" type="color" value="#8b5cf6" title="Color"
-                class="h-12 w-14 cursor-pointer rounded-xl border-2 border-slate-200 bg-white p-1" />
+                class="h-12 w-14 cursor-pointer rounded-xl border-2 border-line bg-surface p-1" />
             </div>
             <input id="catKeywords" type="text" placeholder="Keywords (comma-separated, e.g. lunch, food, eat)" data-i18n-placeholder="keywords"
-              class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100" />
+              class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100" />
             <div class="flex gap-2">
               <button id="catSaveBtn" type="submit"
-                class="flex-1 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-violet-700 hover:to-purple-700 active:scale-95" data-i18n="addCategory">
+                class="flex-1 rounded-xl bg-gradient-to-r from-accent-600 to-accent2-600 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-accent-700 hover:to-accent2-700 active:scale-95" data-i18n="addCategory">
                 Add category
               </button>
               <button id="catCancelBtn" type="button"
-                class="hidden rounded-xl border-2 border-slate-200 px-4 py-3 text-sm font-semibold text-slate-500 transition hover:bg-slate-50" data-i18n="cancel">
+                class="hidden rounded-xl border-2 border-line px-4 py-3 text-sm font-semibold text-muted transition hover:bg-sunken" data-i18n="cancel">
                 Cancel
               </button>
             </div>
@@ -561,35 +561,35 @@
         </section>
 
         <!-- Export / Import -->
-        <section class="rounded-3xl bg-white p-6 shadow-card ring-1 ring-slate-100">
-          <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+        <section class="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle">
+          <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
             <span>💾</span> <span data-i18n="backupRestore">Backup &amp; Restore</span>
           </h2>
-          <p class="mt-1.5 text-sm text-slate-400" data-i18n="backupDesc">
+          <p class="mt-1.5 text-sm text-muted-2" data-i18n="backupDesc">
             Export your transactions to a file, or import them back to move data
             between browsers or accounts.
           </p>
 
           <div class="mt-4 grid grid-cols-2 gap-3">
             <button id="exportJsonBtn" type="button"
-              class="rounded-xl bg-gradient-to-r from-slate-800 to-slate-900 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-slate-700 hover:to-slate-800 active:scale-95" data-i18n="exportJson">
+              class="rounded-xl bg-gradient-to-r from-ink-2 to-ink px-4 py-3 text-sm font-bold text-surface shadow-soft transition hover:from-ink-3 hover:to-ink-2 active:scale-95" data-i18n="exportJson">
               Export JSON
             </button>
             <button id="exportCsvBtn" type="button"
-              class="rounded-xl bg-gradient-to-r from-slate-800 to-slate-900 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-slate-700 hover:to-slate-800 active:scale-95" data-i18n="exportCsv">
+              class="rounded-xl bg-gradient-to-r from-ink-2 to-ink px-4 py-3 text-sm font-bold text-surface shadow-soft transition hover:from-ink-3 hover:to-ink-2 active:scale-95" data-i18n="exportCsv">
               Export CSV
             </button>
           </div>
 
-          <div class="mt-4 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/30 p-4">
-            <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="importFromFile">Import from file</p>
+          <div class="mt-4 rounded-2xl border-2 border-dashed border-line bg-sunken/30 p-4">
+            <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="importFromFile">Import from file</p>
             <div class="flex flex-wrap gap-2.5">
-              <label class="cursor-pointer rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-violet-700 hover:to-purple-700 active:scale-95">
+              <label class="cursor-pointer rounded-xl bg-gradient-to-r from-accent-600 to-accent2-600 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-accent-700 hover:to-accent2-700 active:scale-95">
                 <span data-i18n="chooseFile">Choose file</span>
                 <input id="importFile" type="file" accept=".json,.csv,application/json,text/csv" class="hidden" />
               </label>
               <select id="importMode"
-                class="rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-sm transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100">
+                class="rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-sm transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100">
                 <option value="merge" data-i18n="mergeWithExisting">Merge with existing</option>
                 <option value="replace" data-i18n="replaceAll">Replace all</option>
               </select>
@@ -599,7 +599,7 @@
         </section>
       </div>
 
-      <footer class="mt-10 pb-8 text-center text-xs text-slate-300" data-i18n="footerNote">
+      <footer class="mt-10 pb-8 text-center text-xs text-faint" data-i18n="footerNote">
         Data is stored locally in your browser (LocalStorage). Nothing leaves your device.
       </footer>
     </main>
@@ -609,51 +609,51 @@
   <!-- Edit transaction: bottom sheet on phones, centred dialog from sm up.
        Inputs are text-base on phones so iOS does not zoom on focus. -->
   <dialog id="txDialog" aria-labelledby="txDialogTitle"
-    class="tx-dialog mb-0 mt-auto mx-0 w-full max-w-full rounded-t-3xl bg-white p-0 text-slate-800 shadow-float sm:m-auto sm:max-w-md sm:rounded-3xl">
+    class="tx-dialog mb-0 mt-auto mx-0 w-full max-w-full rounded-t-3xl bg-surface p-0 text-ink-2 shadow-float sm:m-auto sm:max-w-md sm:rounded-3xl">
     <form id="txEditForm" class="space-y-4 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]" novalidate>
       <div class="flex items-center justify-between">
-        <h2 id="txDialogTitle" class="text-lg font-bold text-slate-900" data-i18n="editTransaction">Edit transaction</h2>
-        <button type="button" id="txDialogClose" class="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" aria-label="Close">&times;</button>
+        <h2 id="txDialogTitle" class="text-lg font-bold text-ink" data-i18n="editTransaction">Edit transaction</h2>
+        <button type="button" id="txDialogClose" class="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-xl text-muted-2 transition hover:bg-subtle hover:text-ink-4" aria-label="Close">&times;</button>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <label class="block">
-          <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="type">Type</span>
+          <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="type">Type</span>
           <select id="eType"
-            class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 sm:text-sm">
+            class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm">
             <option value="expense" data-i18n="expense">Expense</option>
             <option value="income" data-i18n="income">Income</option>
           </select>
         </label>
         <label class="block">
-          <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="amount">Amount</span>
+          <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="amount">Amount</span>
           <input id="eAmount" type="number" step="0.01" min="0" inputmode="decimal" required
-            class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 aria-[invalid=true]:border-rose-400 sm:text-sm" />
+            class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 aria-[invalid=true]:border-negative-400 sm:text-sm" />
         </label>
       </div>
       <label class="block">
-        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="date">Date</span>
+        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="date">Date</span>
         <input id="eDate" type="date"
-          class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 sm:text-sm" />
+          class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm" />
       </label>
       <label class="block">
-        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="category">Category</span>
+        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="category">Category</span>
         <select id="eCategory"
-          class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 sm:text-sm"></select>
+          class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm"></select>
       </label>
       <label class="block">
-        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400" data-i18n="description">Description</span>
+        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-2" data-i18n="description">Description</span>
         <input id="eDescription" type="text" autocomplete="off" placeholder="Optional" data-i18n-placeholder="descriptionPlaceholder"
-          class="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base transition focus:border-violet-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-violet-100 sm:text-sm" />
+          class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-400 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm" />
       </label>
       <button type="submit"
-        class="w-full rounded-xl bg-gradient-to-r from-slate-800 to-slate-900 px-4 py-3 text-sm font-bold text-white shadow-soft transition hover:from-slate-700 hover:to-slate-800 active:scale-[0.98]" data-i18n="saveChanges">
+        class="w-full rounded-xl bg-gradient-to-r from-ink-2 to-ink px-4 py-3 text-sm font-bold text-surface shadow-soft transition hover:from-ink-3 hover:to-ink-2 active:scale-[0.98]" data-i18n="saveChanges">
         Save changes
       </button>
       <div class="flex items-center justify-between">
         <button type="button" id="txDialogDelete"
-          class="rounded-xl px-3 py-2.5 text-sm font-bold text-rose-600 transition hover:bg-rose-50" data-i18n="deleteTransaction">Delete transaction</button>
+          class="rounded-xl px-3 py-2.5 text-sm font-bold text-negative-600 transition hover:bg-negative-50" data-i18n="deleteTransaction">Delete transaction</button>
         <button type="button" id="txDialogCancel"
-          class="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100" data-i18n="cancel">Cancel</button>
+          class="rounded-xl px-3 py-2.5 text-sm font-semibold text-muted transition hover:bg-subtle" data-i18n="cancel">Cancel</button>
       </div>
     </form>
   </dialog>
