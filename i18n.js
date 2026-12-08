@@ -354,10 +354,7 @@
     if (LANGS.indexOf(newLang) === -1) newLang = "en";
     lang = newLang;
     try { localStorage.setItem(STORAGE_KEY, lang); } catch (e) { /* ignore */ }
-    if (typeof document !== "undefined") {
-      document.documentElement.lang = lang;
-      applyTranslations();
-    }
+    applyTranslations();
   }
 
   // Translate a key, with optional {placeholder} interpolation.
@@ -374,9 +371,12 @@
   }
 
   // Walk the DOM and apply translations to elements with data-i18n /
-  // data-i18n-placeholder attributes.
+  // data-i18n-placeholder attributes. Also set <html lang>: the Thai font
+  // rules (:lang(th)) and screen readers read it, and on page load this is
+  // the only i18n call app.js makes.
   function applyTranslations() {
     if (typeof document === "undefined") return;
+    document.documentElement.lang = lang;
     var nodes = document.querySelectorAll("[data-i18n]");
     for (var i = 0; i < nodes.length; i++) {
       var key = nodes[i].getAttribute("data-i18n");
