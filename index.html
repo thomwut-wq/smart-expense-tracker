@@ -15,17 +15,37 @@
   <meta name="apple-mobile-web-app-title" content="Expenses" />
   <meta name="mobile-web-app-capable" content="yes" />
 
+  <link rel="stylesheet" href="tokens.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="theme.js"></script>
   <script>
+    // Semantic colour tokens (values in tokens.css and theme.js). Set once,
+    // here: never write tailwind.config again (see theme.js apply()).
+    function token(name) { return "rgb(var(--" + name + ") / <alpha-value>)"; }
+    function ramp(name, shades) {
+      var out = {};
+      for (var i = 0; i < shades.length; i++) out[shades[i]] = token(name + "-" + shades[i]);
+      return out;
+    }
     tailwind.config = {
+      darkMode: "class",
       theme: {
         extend: {
           colors: {
-            brand: {
-              50: "#f5f3ff", 100: "#ede9fe", 500: "#8b5cf6",
-              600: "#7c3aed", 700: "#6d28d9"
-            }
+            canvas: token("canvas"),
+            surface: token("surface"),
+            sunken: token("sunken"),
+            subtle: token("subtle"),
+            line: { DEFAULT: token("line"), strong: token("line-strong") },
+            ink: { DEFAULT: token("ink"), 2: token("ink-2"), 3: token("ink-3"), 4: token("ink-4") },
+            muted: { DEFAULT: token("muted"), 2: token("muted-2") },
+            faint: token("faint"),
+            accent: ramp("accent", [50, 100, 300, 400, 500, 600, 700, 800]),
+            accent2: ramp("accent2", [50, 500, 600, 700]),
+            positive: ramp("positive", [50, 100, 400, 500, 600, 700]),
+            negative: ramp("negative", [50, 100, 400, 500, 600, 700]),
+            warning: ramp("warning", [50, 100, 400, 500, 600, 700]),
+            info: ramp("info", [100, 700])
           },
           fontFamily: {
             sans: ['Inter', '"Noto Sans Thai"', 'system-ui', '-apple-system', 'sans-serif']

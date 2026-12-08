@@ -9,7 +9,7 @@
  * Bump CACHE when the list of shell files changes; old caches are deleted
  * on activate.
  */
-var CACHE = "smart-expense-tracker-v3";
+var CACHE = "smart-expense-tracker-v4";
 var SHELL = [
   "./",
   "./index.html",
@@ -19,6 +19,7 @@ var SHELL = [
   "./auth.js",
   "./i18n.js",
   "./theme.js",
+  "./tokens.css",
   "./supabase.js",
   "./sync.js",
   "./config.js",

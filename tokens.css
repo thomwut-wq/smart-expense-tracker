@@ -1,0 +1,51 @@
+/*
+ * Semantic colour tokens for the Smart Expense Tracker.
+ *
+ * Every UI colour comes from these variables, stored as RGB channels so
+ * Tailwind's opacity modifiers work: the config in index.html maps each
+ * name to rgb(var(--name) / <alpha-value>). theme.js writes the theme's
+ * --accent-*, --accent2-* and --canvas on <html>.
+ */
+:root {
+  /* Neutrals */
+  --surface: 255 255 255;
+  --sunken: 248 250 252;
+  --subtle: 241 245 249;
+  --line: 226 232 240;
+  --line-strong: 203 213 225;
+  --ink: 15 23 42;
+  --ink-2: 30 41 59;
+  --ink-3: 51 65 85;
+  --ink-4: 71 85 105;
+  --muted: 100 116 139;
+  --muted-2: 148 163 184;
+  --faint: 203 213 225;
+
+  /* Income, success, on track */
+  --positive-50: 236 253 245;
+  --positive-100: 209 250 229;
+  --positive-400: 52 211 153;
+  --positive-500: 16 185 129;
+  --positive-600: 5 150 105;
+  --positive-700: 4 120 87;
+
+  /* Expense, delete, over budget */
+  --negative-50: 255 241 242;
+  --negative-100: 255 228 230;
+  --negative-400: 251 113 133;
+  --negative-500: 244 63 94;
+  --negative-600: 225 29 72;
+  --negative-700: 190 18 60;
+
+  /* Near a limit */
+  --warning-50: 255 251 235;
+  --warning-100: 254 243 199;
+  --warning-400: 251 191 36;
+  --warning-500: 245 158 11;
+  --warning-600: 217 119 6;
+  --warning-700: 180 83 9;
+
+  /* Informational */
+  --info-100: 224 242 254;
+  --info-700: 3 105 161;
+}
