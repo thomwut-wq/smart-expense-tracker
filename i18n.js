@@ -178,6 +178,14 @@
       modeLight: "Light",
       modeDark: "Dark",
       amountInvalid: "Enter an amount greater than 0.",
+      searchLabel: "Search descriptions",
+      filterTypeLabel: "Filter by type",
+      filterCategoryLabel: "Filter by category",
+      dateFrom: "From date",
+      dateTo: "To date",
+      importModeLabel: "How to import",
+      categoryColor: "Category colour",
+      trendChartLabel: "Spending trend chart, {from} to {to}: income {income}, expenses {expense}.",
       txDeletedElsewhere: "This transaction was deleted on another device, so your changes could not be saved.",
       sessionTimer: "Auto sign-out in {time}",
 
@@ -339,6 +347,14 @@
       modeLight: "สว่าง",
       modeDark: "มืด",
       amountInvalid: "กรอกจำนวนเงินที่มากกว่า 0",
+      searchLabel: "ค้นหารายละเอียด",
+      filterTypeLabel: "กรองตามประเภท",
+      filterCategoryLabel: "กรองตามหมวด",
+      dateFrom: "ตั้งแต่วันที่",
+      dateTo: "ถึงวันที่",
+      importModeLabel: "วิธีนำเข้า",
+      categoryColor: "สีหมวดหมู่",
+      trendChartLabel: "กราฟแนวโน้มการใช้จ่าย {from} ถึง {to}: รายรับ {income} รายจ่าย {expense}",
       txDeletedElsewhere: "รายการนี้ถูกลบจากอุปกรณ์อื่นแล้ว จึงบันทึกการแก้ไขไม่ได้",
       sessionTimer: "ออกอัตโนมัติใน {time}",
 
@@ -398,6 +414,11 @@
     for (var j = 0; j < phNodes.length; j++) {
       var pkey = phNodes[j].getAttribute("data-i18n-placeholder");
       phNodes[j].setAttribute("placeholder", t(pkey));
+    }
+    // Accessible names for fields with no visible label.
+    var alNodes = document.querySelectorAll("[data-i18n-aria-label]");
+    for (var k = 0; k < alNodes.length; k++) {
+      alNodes[k].setAttribute("aria-label", t(alNodes[k].getAttribute("data-i18n-aria-label")));
     }
   }
 

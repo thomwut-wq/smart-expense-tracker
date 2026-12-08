@@ -495,8 +495,15 @@
         '" fill="none" class="stroke-negative-500" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />';
     }
 
+    // A text alternative for screen readers: the period and its totals.
+    var totalIn = 0, totalOut = 0;
+    days.forEach(function (k) { totalIn += byDay[k].income; totalOut += byDay[k].expense; });
+    var chartLabel = t("trendChartLabel", {
+      from: formatShortDate(days[0]), to: formatShortDate(days[n - 1]),
+      income: formatMoney(totalIn), expense: formatMoney(totalOut)
+    });
     container.innerHTML =
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-full h-auto fade-in" preserveAspectRatio="xMidYMid meet">' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-full h-auto fade-in" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' + escapeHtml(chartLabel) + '">' +
         gridLines +
         xLabels +
         expenseSeries +
@@ -1480,14 +1487,16 @@
     var registerTab = el("tabRegister");
     var signinForm = el("signinForm");
     var registerForm = el("registerForm");
+    signinTab.setAttribute("aria-pressed", String(tab !== "register"));
+    registerTab.setAttribute("aria-pressed", String(tab === "register"));
     if (tab === "register") {
-      signinTab.className = "flex-1 rounded-xl px-3 py-2.5 text-muted transition";
+      signinTab.className = "flex-1 rounded-xl px-3 py-2.5 text-ink-4 transition";
       registerTab.className = "flex-1 rounded-xl bg-surface px-3 py-2.5 text-accent-700 shadow-soft transition";
       signinForm.classList.add("hidden");
       registerForm.classList.remove("hidden");
     } else {
       signinTab.className = "flex-1 rounded-xl bg-surface px-3 py-2.5 text-accent-700 shadow-soft transition";
-      registerTab.className = "flex-1 rounded-xl px-3 py-2.5 text-muted transition";
+      registerTab.className = "flex-1 rounded-xl px-3 py-2.5 text-ink-4 transition";
       signinForm.classList.remove("hidden");
       registerForm.classList.add("hidden");
     }
@@ -1663,6 +1672,8 @@
     var text = el("sessionWarningText");
     warn.classList.remove("hidden");
     text.textContent = t("sessionWarning", { minutes: Math.ceil(WARNING_MS / 60000) });
+    // The banner text counts down every second; announce the warning once.
+    el("sessionWarningAnnounce").textContent = text.textContent;
 
     // Start countdown timer for display.
     var remaining = WARNING_MS;
@@ -1696,6 +1707,8 @@
   function hideSessionWarning() {
     var warn = el("sessionWarning");
     if (warn) warn.classList.add("hidden");
+    var announce = el("sessionWarningAnnounce");
+    if (announce) announce.textContent = "";
   }
 
   function doIdleLogout() {
@@ -1871,6 +1884,9 @@
       btn.classList.toggle("border-transparent", !isActive);
       btn.classList.toggle("text-muted", !isActive);
       btn.classList.toggle("font-medium", !isActive);
+      // The active tab is announced as the current page, not shown by colour alone.
+      if (isActive) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
     });
     // Re-render the active tab's dynamic content.
     renderActiveTab();

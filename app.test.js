@@ -146,3 +146,56 @@ test("category names and colours are never put into markup raw", () => {
   const safe = app.match(/safeColor\(entry\.color\)/g) || [];
   assert.ok(uses.length > 0 && uses.length === safe.length, "entry.color used without safeColor");
 });
+
+// ---- Accessibility audit (WCAG 2.2 AA) -------------------------------------
+test("every filter, import and colour field has a translated accessible name", () => {
+  const html = read("index.html");
+  const I18n = require("./i18n.js");
+  for (const id of ["filterSearch", "filterType", "filterCategory", "filterFrom", "filterTo", "importMode", "catColor"]) {
+    const m = html.match(new RegExp('id="' + id + '"[^>]*data-i18n-aria-label="([a-zA-Z]+)"'));
+    assert.ok(m, id + " has no data-i18n-aria-label");
+    I18n.setLang("en"); const en = I18n.t(m[1]);
+    I18n.setLang("th"); const th = I18n.t(m[1]);
+    assert.ok(en !== m[1] && th !== m[1] && en !== th, id + ": " + m[1]);
+  }
+  assert.ok(read("i18n.js").includes('setAttribute("aria-label"'), "i18n does not apply data-i18n-aria-label");
+});
+
+test("status messages are announced to screen readers", () => {
+  const html = read("index.html");
+  assert.match(html, /id="smartHint"[^>]*role="status"/);
+  assert.match(html, /id="authMessage"[^>]*role="alert"/);
+  // The banner counts down every second; announce it once, from a separate region.
+  assert.match(html, /id="sessionWarningAnnounce"[^>]*role="alert"[^>]*class="sr-only"/);
+  const app = read("app.js");
+  const show = app.slice(app.indexOf("function showSessionWarning"), app.indexOf("function updateCountdown"));
+  assert.ok(show.includes('el("sessionWarningAnnounce").textContent'), "warning not announced");
+});
+
+test("the selected tab is exposed, not shown by colour alone", () => {
+  const app = read("app.js");
+  assert.ok(/\.app-tab[\s\S]{0,600}setAttribute\("aria-current"/.test(app), "app tabs lack aria-current");
+  const html = read("index.html");
+  assert.match(html, /id="tabSignin"[^>]*aria-pressed="true"/);
+  assert.match(html, /id="tabRegister"[^>]*aria-pressed="false"/);
+  const sw = app.slice(app.indexOf("function switchAuthTab"), app.indexOf("clearAuthMessage();", app.indexOf("function switchAuthTab")));
+  assert.ok(sw.includes('setAttribute("aria-pressed"'), "auth tabs do not update aria-pressed");
+  assert.ok(!/text-muted/.test(sw) && !/id="tabRegister"[^>]*text-muted/.test(html), "inactive auth tab uses text-muted");
+});
+
+test("focused fields get a border that stands out (3:1)", () => {
+  for (const f of ["index.html", "app.js"]) assert.ok(!read(f).includes("focus:border-accent-400"), f);
+});
+
+test("the spending trend chart has a text alternative", () => {
+  const app = read("app.js");
+  const start = app.indexOf("function renderTrendChart");
+  // Up to the next top-level function (inner helpers are indented further).
+  const fn = app.slice(start, app.indexOf("\n  function ", start + 30));
+  assert.ok(/<svg [^\n]*role="img" aria-label="' \+ escapeHtml\(chartLabel\)/.test(fn), "chart svg has no role/label");
+  assert.ok(fn.includes('t("trendChartLabel"'), "chart label is not translated");
+});
+
+test("the sign-in screen is the page's main landmark", () => {
+  assert.match(read("index.html"), /<main id="authScreen"/);
+});
