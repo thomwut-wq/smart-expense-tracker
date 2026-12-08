@@ -28,7 +28,7 @@
             }
           },
           fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+            sans: ['Inter', '"Noto Sans Thai"', 'system-ui', '-apple-system', 'sans-serif']
           },
           boxShadow: {
             'soft': '0 2px 8px -2px rgba(0,0,0,0.08), 0 1px 3px -1px rgba(0,0,0,0.06)',
@@ -41,13 +41,19 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400..800&display=swap" rel="stylesheet" />
   <style>
     [x-cloak] { display: none !important; }
     .fade-in { animation: fadeIn 0.3s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     .tab-panel { animation: fadeIn 0.25s ease-out; }
-    body { font-family: 'Inter', system-ui, sans-serif; }
+    body { font-family: 'Inter', 'Noto Sans Thai', system-ui, sans-serif; }
+    /* Thai: stacked vowels and tone marks need room above and below the line,
+       and letter-spacing pulls them away from their consonants. */
+    html:lang(th) body { line-height: 1.6; }
+    html:lang(th) .tracking-tight,
+    html:lang(th) .tracking-wide,
+    html:lang(th) .tracking-wider { letter-spacing: normal; }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
