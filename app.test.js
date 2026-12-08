@@ -16,3 +16,38 @@ test("every render/load/show/update/refresh/apply helper app.js calls is defined
   const missing = [...called].filter((name) => !defined.has(name));
   assert.deepStrictEqual(missing, []);
 });
+
+// ---- Edit transaction wiring ----------------------------------------------
+const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
+
+test("index.html loads txedit.js before app.js", () => {
+  const html = read("index.html");
+  const edit = html.indexOf('<script src="txedit.js">');
+  assert.ok(edit !== -1, "txedit.js is not loaded");
+  assert.ok(edit < html.indexOf('<script src="app.js">'));
+});
+
+test("the service worker caches txedit.js for offline use", () => {
+  assert.match(read("sw.js"), /"\.\/txedit\.js"/);
+});
+
+test("edit dialog strings exist in English and Thai", () => {
+  const I18n = require("./i18n.js");
+  for (const lang of ["en", "th"]) {
+    I18n.setLang(lang);
+    for (const key of ["editTransaction", "deleteTransaction", "confirmDeleteTx", "editRowHint"]) {
+      assert.notStrictEqual(I18n.t(key), key, `${lang}.${key} is missing`);
+    }
+  }
+  // t() falls back to English, so also check Thai really differs.
+  I18n.setLang("th");
+  const th = I18n.t("editTransaction");
+  I18n.setLang("en");
+  assert.notStrictEqual(th, I18n.t("editTransaction"), "th.editTransaction falls back to English");
+});
+
+test("table rows no longer carry their own Delete button", () => {
+  const src = read("app.js");
+  const body = src.slice(src.indexOf("function renderTable"), src.indexOf("function populateFilterCategories"));
+  assert.ok(!body.includes("delete-btn"));
+});

@@ -12,6 +12,7 @@
   var BUDGETS_KEY = "smart-expense-tracker:budgets"; // overwritten per user
   var CATEGORIES_KEY = "smart-expense-tracker:categories"; // overwritten per user
   var Parser = window.ExpenseParser;
+  var TxEdit = window.TxEdit;
   var CATEGORIES = Parser.CATEGORIES;
 
   // Default colors used for category bars (Tailwind-ish hex values).
@@ -231,6 +232,102 @@
     save();
     if (Sync) Sync.deleteTransactionRemote(id);
     render();
+  }
+
+  // Replace a transaction with its edited copy. "missing" means the row was
+  // removed meanwhile (deleted on another device and pulled in).
+  function updateTransaction(id, fields) {
+    var index = -1;
+    for (var i = 0; i < state.transactions.length; i++) {
+      if (state.transactions[i].id === id) { index = i; break; }
+    }
+    if (index === -1) return "missing";
+    var edited = TxEdit.applyEdit(state.transactions[index], fields);
+    if (!edited) return "invalid";
+    state.transactions[index] = edited;
+    save();
+    render();
+    return "ok";
+  }
+
+  // ---- Edit dialog -------------------------------------------------------
+  function openTxDialog(id) {
+    var tx = null;
+    state.transactions.forEach(function (t) { if (t.id === id) tx = t; });
+    if (!tx) return;
+    var dialog = el("txDialog");
+    var cat = el("eCategory");
+    cat.innerHTML = el("fCategory").innerHTML;
+    // A custom category deleted since this row was saved: keep it selectable
+    // rather than silently switching the row to the first category.
+    if (!Array.prototype.some.call(cat.options, function (o) { return o.value === tx.category; })) {
+      var opt = document.createElement("option");
+      opt.value = opt.textContent = tx.category;
+      cat.appendChild(opt);
+    }
+    el("eType").value = tx.type;
+    el("eAmount").value = tx.amount;
+    el("eAmount").removeAttribute("aria-invalid");
+    el("eDate").value = TxEdit.toDateInputValue(tx.date);
+    cat.value = tx.category;
+    el("eDescription").value = tx.description || "";
+    el("txDialogClose").setAttribute("aria-label", t("close"));
+    dialog.setAttribute("data-id", id);
+    if (!dialog.open) dialog.showModal();
+    el("eAmount").focus();
+  }
+
+  function closeTxDialog() {
+    var dialog = el("txDialog");
+    if (dialog && dialog.open) dialog.close();
+  }
+
+  function handleTxEditSubmit(e) {
+    e.preventDefault();
+    var id = el("txDialog").getAttribute("data-id");
+    var result = updateTransaction(id, {
+      type: el("eType").value,
+      amount: el("eAmount").value,
+      date: el("eDate").value,
+      category: el("eCategory").value,
+      description: el("eDescription").value
+    });
+    if (result === "invalid") {
+      el("eAmount").setAttribute("aria-invalid", "true");
+      el("eAmount").focus();
+      return;
+    }
+    closeTxDialog();
+    if (result === "missing") render();
+  }
+
+  function bindTxDialog() {
+    var dialog = el("txDialog");
+    el("txEditForm").addEventListener("submit", handleTxEditSubmit);
+    el("txDialogClose").addEventListener("click", closeTxDialog);
+    el("txDialogCancel").addEventListener("click", closeTxDialog);
+    el("txDialogDelete").addEventListener("click", function () {
+      if (!window.confirm(t("confirmDeleteTx"))) return;
+      deleteTransaction(dialog.getAttribute("data-id"));
+      closeTxDialog();
+    });
+    // A click on the dialog element itself is a click on the backdrop.
+    dialog.addEventListener("click", function (e) {
+      if (e.target === dialog) closeTxDialog();
+    });
+    // Rows are re-rendered often, so listen once on the table body.
+    var body = el("txBody");
+    body.addEventListener("click", function (e) {
+      var row = e.target.closest("tr[data-id]");
+      if (row) openTxDialog(row.getAttribute("data-id"));
+    });
+    body.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      var row = e.target.closest("tr[data-id]");
+      if (!row) return;
+      e.preventDefault();
+      openTxDialog(row.getAttribute("data-id"));
+    });
   }
 
   // ---- Rendering ---------------------------------------------------------
@@ -1073,7 +1170,9 @@
       var amtClass = isIncome ? "text-emerald-600" : "text-rose-600";
       var color = CATEGORY_COLORS[t.category] || "#64748b";
       return (
-        '<tr class="border-b border-slate-50 last:border-0 transition hover:bg-violet-50/30">' +
+        '<tr data-id="' + escapeHtml(t.id) + '" tabindex="0" role="button" aria-label="' +
+          escapeHtml(I18n.t("editRowHint", { desc: t.description || t.category })) + '"' +
+          ' class="cursor-pointer border-b border-slate-50 last:border-0 transition hover:bg-violet-50/30 focus:bg-violet-50/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400">' +
           '<td class="whitespace-nowrap px-3 py-3 text-slate-500">' + formatDate(t.date) + '</td>' +
           '<td class="px-3 py-3 font-medium text-slate-800">' + escapeHtml(t.description || "—") + '</td>' +
           '<td class="px-3 py-3">' +
@@ -1083,18 +1182,9 @@
             '</span>' +
           '</td>' +
           '<td class="whitespace-nowrap px-3 py-3 text-right font-bold ' + amtClass + '">' + sign + formatMoney(t.amount) + '</td>' +
-          '<td class="px-3 py-3 text-right">' +
-            '<button data-id="' + t.id + '" class="delete-btn rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-500 transition hover:bg-rose-100" aria-label="Delete transaction">Delete</button>' +
-          '</td>' +
         '</tr>'
       );
     }).join("");
-
-    Array.prototype.forEach.call(body.querySelectorAll(".delete-btn"), function (btn) {
-      btn.addEventListener("click", function () {
-        deleteTransaction(btn.getAttribute("data-id"));
-      });
-    });
   }
 
   function populateFilterCategories() {
@@ -1194,6 +1284,7 @@
   }
 
   function bindEvents() {
+    bindTxDialog();
     el("smartParseBtn").addEventListener("click", handleSmartParse);
     el("smartInput").addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); handleSmartParse(); }
@@ -1338,6 +1429,7 @@
   }
 
   function showAuthScreen() {
+    closeTxDialog();
     stopIdleTimer();
     try { if (Sync) Sync.stop(); } catch (e) { console.error("Sync.stop error:", e); }
     el("authScreen").classList.remove("hidden");

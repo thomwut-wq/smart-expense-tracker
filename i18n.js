@@ -98,6 +98,11 @@
       cancel: "Cancel",
       edit: "Edit",
       delete: "Delete",
+      editTransaction: "Edit transaction",
+      deleteTransaction: "Delete transaction",
+      confirmDeleteTx: "Delete this transaction?",
+      editRowHint: "Edit {desc}",
+      close: "Close",
       noCustomCategories: "No custom categories yet. Add one above.",
       noKeywords: "no keywords",
 
@@ -248,6 +253,11 @@
       cancel: "ยกเลิก",
       edit: "แก้ไข",
       delete: "ลบ",
+      editTransaction: "แก้ไขรายการ",
+      deleteTransaction: "ลบรายการ",
+      confirmDeleteTx: "ลบรายการนี้?",
+      editRowHint: "แก้ไข {desc}",
+      close: "ปิด",
       noCustomCategories: "ยังไม่มีหมวดกำหนดเอง เพิ่มได้ด้านบน",
       noKeywords: "ไม่มีคำสำคัญ",
 
