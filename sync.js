@@ -36,6 +36,7 @@
   var pendingQueue = [];     // [{type, data}] — flushed when back online
   var lastError = null;      // message of the most recent failed remote call
   var statusListeners = [];
+  var changeMarker = null;   // remote change marker as of the last full pull
 
   var KEYS = {
     tx: "smart-expense-tracker:transactions:",
@@ -107,9 +108,10 @@
       pendingQueue = q ? JSON.parse(q) : [];
     } catch (e) { pendingQueue = []; }
 
+    changeMarker = null;
     if (Supabase && Supabase.isConfigured() && Supabase.isAuthenticated()) {
       enabled = true;
-      startPolling();
+      if (!isHidden()) startPolling();
       // Flush any pending writes from previous offline session.
       flushQueue();
     } else {
@@ -120,6 +122,9 @@
     // Listen for online/offline events.
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+    if (typeof document !== "undefined" && document.addEventListener) {
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
   }
 
   function stop() {
@@ -127,7 +132,11 @@
     stopPolling();
     window.removeEventListener("online", onOnline);
     window.removeEventListener("offline", onOffline);
+    if (typeof document !== "undefined" && document.removeEventListener) {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    }
     username = "";
+    changeMarker = null;
     pendingQueue = [];
     lastError = null;
     dataChangeListener = null;
@@ -138,9 +147,24 @@
     online = true;
     if (enabled) {
       flushQueue();
-      startPolling();
+      if (!isHidden()) startPolling();
     }
     notifyStatus();
+  }
+
+  // A hidden tab does not poll: nobody is looking, and each poll costs
+  // Supabase egress. Coming back checks for changes right away.
+  function isHidden() {
+    return typeof document !== "undefined" && document.visibilityState === "hidden";
+  }
+
+  function onVisibilityChange() {
+    if (isHidden()) {
+      stopPolling();
+    } else if (enabled && online) {
+      poll().catch(function () { /* ignore poll errors */ });
+      startPolling();
+    }
   }
 
   function onOffline() {
@@ -154,7 +178,7 @@
     if (polling) return;
     polling = true;
     pollTimer = setInterval(function () {
-      pullAll().catch(function () { /* ignore poll errors */ });
+      poll().catch(function () { /* ignore poll errors */ });
     }, 10000); // every 10 seconds
   }
 
@@ -345,8 +369,34 @@
   }
 
   // ---- Pull (remote → local) --------------------------------------------
+  // The change marker is read before the data, so a change that lands in
+  // between shows up as a new marker on the next poll.
+  function fetchMarker() {
+    if (!Supabase.fetchChangeMarker) return Promise.resolve(null);
+    return Supabase.fetchChangeMarker().catch(function () { return null; });
+  }
+
+  // Pull everything: at sign-in and whenever a poll sees a change.
   function pullAll() {
     if (!enabled || !online) return Promise.resolve();
+    return fetchMarker().then(pullEverything);
+  }
+
+  // A poll downloads the tables only when the change marker moved, so an
+  // idle session costs a few bytes per poll instead of every row.
+  function poll() {
+    if (!enabled || !online) return Promise.resolve();
+    return fetchMarker().then(function (marker) {
+      if (marker !== null && marker === changeMarker) {
+        recordSuccess();
+        notifyStatus();
+        return;
+      }
+      return pullEverything(marker);
+    });
+  }
+
+  function pullEverything(marker) {
     var before = {
       transactions: localGet(KEYS.tx + username),
       budgets: localGet(KEYS.budget + username),
@@ -366,6 +416,8 @@
         localSet(KEYS.cat + username, JSON.stringify(remoteCats));
       }).catch(recordError)
     ]).then(function () {
+      // Only trust the marker when the whole pull succeeded.
+      changeMarker = lastError ? null : marker;
       notifyStatus();
       var changed = {
         transactions: localGet(KEYS.tx + username) !== before.transactions,
@@ -512,6 +564,7 @@
     deleteCategoryRemote: deleteCategoryRemote,
     // Pull / queue
     pullAll: pullAll,
+    poll: poll,
     flushQueue: flushQueue
   };
 })(typeof self !== "undefined" ? self : this);

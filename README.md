@@ -181,7 +181,7 @@ Browser (app.js)
   ├── LocalStorage (cache — instant reads, works offline)
   └── sync.js (background sync)
         ├── push: local → Supabase (on every write)
-        ├── pull: Supabase → local (every 10 seconds)
+        ├── pull: Supabase → local (checked every 10 seconds)
         └── offline queue: pending writes synced when back online
               └── supabase.js (REST API via fetch, zero deps)
                     └── Supabase (PostgreSQL + Auth + RLS + Realtime)
@@ -189,7 +189,10 @@ Browser (app.js)
 
 - **Local-first** — all reads come from LocalStorage (instant, works offline)
 - **Background sync** — writes are pushed to Supabase automatically
-- **Periodic pull** — remote changes are pulled every 10 seconds
+- **Periodic pull** — every 10 seconds the app asks Supabase for each table's
+  row count and latest `updated_at` (a few bytes) and downloads the tables only
+  when that changed. Hidden tabs do not poll; showing the tab checks at once.
+  This keeps an open app well inside the free plan's egress.
 - **Offline queue** — changes made offline are queued and synced when back online
 - **Conflict resolution** — last-write-wins by row ID
 - **Security** — Row Level Security (RLS) ensures users only see their own data

@@ -125,9 +125,18 @@
       }
       return readBody(res).then(function (data) {
         if (!res.ok) throw new Error(errorMessage(data, "API error " + res.status));
+        if (opts.withCount) return { data: data, count: rowCount(res) };
         return data;
       });
     });
+  }
+
+  // Total rows from a Prefer: count=exact response ("0-0/42", "*/0"), or
+  // null when the header is missing or unreadable.
+  function rowCount(res) {
+    var range = res.headers && res.headers.get ? res.headers.get("Content-Range") : null;
+    var m = range && /\/(\d+)$/.exec(range);
+    return m ? Number(m[1]) : null;
   }
 
   // ---- Tables ------------------------------------------------------------
@@ -362,6 +371,29 @@
     }
   }
 
+
+  // ---- Change check ------------------------------------------------------
+  // A few bytes per table instead of every row: the newest updated_at and
+  // the row count. An insert or edit moves updated_at (the tables' touch
+  // triggers set it), a delete lowers the count, so an unchanged marker
+  // means unchanged data. Resolves to null when the server sent no count;
+  // the caller must then pull everything.
+  function fetchChangeMarker() {
+    var parts = ["transactions", "budgets", "categories"].map(function (key) {
+      return api(REST + TABLES[key] + "?select=updated_at&order=updated_at.desc&limit=1", {
+        headers: { "Prefer": "count=exact" },
+        withCount: true
+      }).then(function (r) {
+        if (r.count === null) return null;
+        var latest = r.data && r.data[0] ? r.data[0].updated_at : "";
+        return key + ":" + r.count + ":" + latest;
+      });
+    });
+    return Promise.all(parts).then(function (list) {
+      return list.indexOf(null) === -1 ? list.join("|") : null;
+    });
+  }
+
   // ---- Export ------------------------------------------------------------
   root.Supabase = {
     init: init,
@@ -389,6 +421,8 @@
     fetchCategories: fetchCategories,
     upsertCategory: upsertCategory,
     deleteCategory: deleteCategory,
+    // Change check
+    fetchChangeMarker: fetchChangeMarker,
     // Realtime (polling fallback)
     subscribe: subscribe
   };
