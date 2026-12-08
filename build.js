@@ -30,8 +30,8 @@ const content =
   " * This file is created at build time from environment variables.\n" +
   " */\n" +
   "window.SUPABASE_CONFIG = {\n" +
-  '  url: "' + url + '",\n' +
-  '  anonKey: "' + key + '"\n' +
+  "  url: " + JSON.stringify(url) + ",\n" +
+  "  anonKey: " + JSON.stringify(key) + "\n" +
   "};\n";
 
 const outPath = path.join(__dirname, "config.js");

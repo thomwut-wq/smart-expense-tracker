@@ -19,7 +19,9 @@
   var URL = "";
   var ANON_KEY = "";
   var accessToken = null;
+  var refreshToken = null;
   var userId = null;
+  var refreshing = null; // in-flight refresh promise, shared by concurrent 401s
 
   // ---- Config ------------------------------------------------------------
   function init(url, anonKey) {
@@ -31,21 +33,25 @@
     return !!URL && !!ANON_KEY;
   }
 
-  function setSession(token, id) {
+  function setSession(token, id, refresh) {
     accessToken = token;
     userId = id;
+    refreshToken = refresh || null;
     try {
       localStorage.setItem("smart-expense-tracker:sb_token", token || "");
       localStorage.setItem("smart-expense-tracker:sb_uid", id || "");
+      localStorage.setItem("smart-expense-tracker:sb_refresh", refresh || "");
     } catch (e) { /* ignore */ }
   }
 
   function clearSession() {
     accessToken = null;
+    refreshToken = null;
     userId = null;
     try {
       localStorage.removeItem("smart-expense-tracker:sb_token");
       localStorage.removeItem("smart-expense-tracker:sb_uid");
+      localStorage.removeItem("smart-expense-tracker:sb_refresh");
     } catch (e) { /* ignore */ }
   }
 
@@ -53,14 +59,54 @@
     try {
       accessToken = localStorage.getItem("smart-expense-tracker:sb_token") || null;
       userId = localStorage.getItem("smart-expense-tracker:sb_uid") || null;
+      refreshToken = localStorage.getItem("smart-expense-tracker:sb_refresh") || null;
     } catch (e) { /* ignore */ }
   }
 
   function getUserId() { return userId; }
   function isAuthenticated() { return !!accessToken; }
 
-  // ---- Internal fetch helper --------------------------------------------
-  function api(path, opts) {
+  // ---- Internal fetch helpers -------------------------------------------
+  // PostgREST answers inserts with 201 and deletes with 204, both with an
+  // empty body, so the body is only parsed when there is one.
+  function readBody(res) {
+    return res.text().then(function (text) {
+      if (!text) return null;
+      try { return JSON.parse(text); } catch (e) { return text; }
+    });
+  }
+
+  function errorMessage(data, fallback) {
+    if (data && typeof data === "object") {
+      return data.message || data.msg || data.error_description || data.error || fallback;
+    }
+    return data || fallback;
+  }
+
+  // Exchange the refresh token for a new access token (they last 1 hour).
+  function refreshSession() {
+    if (!refreshToken) return Promise.reject(new Error("Session expired — please sign in again"));
+    if (refreshing) return refreshing;
+    refreshing = fetch(URL + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: {
+        "apikey": ANON_KEY,
+        "Authorization": "Bearer " + ANON_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ refresh_token: refreshToken })
+    }).then(function (res) {
+      return readBody(res).then(function (data) {
+        if (!res.ok) throw new Error(errorMessage(data, "Session expired — please sign in again"));
+        setSession(data.access_token, data.user.id, data.refresh_token);
+      });
+    });
+    refreshing.then(clear, clear);
+    function clear() { refreshing = null; }
+    return refreshing;
+  }
+
+  function api(path, opts, retried) {
     opts = opts || {};
     var headers = Object.assign({
       "apikey": ANON_KEY,
@@ -74,20 +120,36 @@
       headers: headers,
       body: opts.body ? JSON.stringify(opts.body) : undefined
     }).then(function (res) {
-      if (!res.ok) {
-        return res.json().then(function (err) {
-          throw new Error(err.message || err.error || "API error " + res.status);
-        });
+      if (res.status === 401 && !retried && refreshToken) {
+        return refreshSession().then(function () { return api(path, opts, true); });
       }
-      return res.json();
+      return readBody(res).then(function (data) {
+        if (!res.ok) throw new Error(errorMessage(data, "API error " + res.status));
+        return data;
+      });
     });
   }
 
+  // ---- Tables ------------------------------------------------------------
+  // The Supabase project is shared with other apps, so every object this app
+  // creates is prefixed with the repo name (see schema.sql).
+  var TABLE_PREFIX = "smart_expense_tracker_";
+  var TABLES = {
+    transactions: TABLE_PREFIX + "transactions",
+    budgets:      TABLE_PREFIX + "budgets",
+    categories:   TABLE_PREFIX + "categories"
+  };
+  var REST = "/rest/v1/";
+
   // ---- Auth --------------------------------------------------------------
   // Supabase Auth uses email.  We create a synthetic email:
-  //   username → username@expense-tracker.local
+  //   username → username@smart-expense-tracker.invalid
+  // .invalid is reserved (RFC 2606), so no one can own the domain and any
+  // mail Supabase tries to send can never be delivered to a real inbox.
+  // schema.sql matches on this domain; change both together.
+  var EMAIL_DOMAIN = "smart-expense-tracker.invalid";
   function syntheticEmail(username) {
-    return String(username).trim().toLowerCase() + "@expense-tracker.app";
+    return String(username).trim().toLowerCase() + "@" + EMAIL_DOMAIN;
   }
 
   function signUp(username, password) {
@@ -104,20 +166,23 @@
         data: { username: username }
       })
     }).then(function (res) {
-      return res.json().then(function (data) {
-        if (!res.ok) throw new Error(data.message || data.error || "Signup failed");
+      return readBody(res).then(function (data) {
+        if (!res.ok) throw new Error(errorMessage(data, "Signup failed"));
         // If signup returns a session (email confirmation disabled), use it.
         if (data.access_token) {
-          setSession(data.access_token, data.user.id);
+          setSession(data.access_token, data.user.id, data.refresh_token);
           return { ok: true, user: { username: username, id: data.user.id } };
         }
-        // If email confirmation is required, try to sign in immediately
-        // (works if confirmation is disabled after signup).
+        // No session means the project still requires email confirmation,
+        // which the synthetic address can never complete.
         return signIn(username, password).then(function (loginResult) {
           if (loginResult.ok) return loginResult;
-          // If login fails (email not confirmed), return success but
-          // without a remote session — app falls back to local mode.
-          return { ok: true, user: { username: username, id: data.id || null }, needsConfirmation: true };
+          return {
+            ok: false,
+            needsConfirmation: true,
+            error: "Account created, but Supabase requires email confirmation. " +
+              "Turn off Authentication → Providers → Email → \"Confirm email\" in Supabase."
+          };
         });
       });
     }).catch(function (err) {
@@ -138,9 +203,9 @@
         password: password
       })
     }).then(function (res) {
-      return res.json().then(function (data) {
-        if (!res.ok) throw new Error(data.message || data.error || "Login failed");
-        setSession(data.access_token, data.user.id);
+      return readBody(res).then(function (data) {
+        if (!res.ok) throw new Error(errorMessage(data, "Login failed"));
+        setSession(data.access_token, data.user.id, data.refresh_token);
         return { ok: true, user: { username: username, id: data.user.id } };
       });
     }).catch(function (err) {
@@ -154,7 +219,7 @@
 
   // ---- Transactions ------------------------------------------------------
   function fetchTransactions() {
-    return api("/rest/v1/transactions?order=tx_date.desc,created_at.desc")
+    return api(REST + TABLES.transactions + "?order=tx_date.desc,created_at.desc")
       .then(function (rows) {
         return rows.map(function (r) {
           return {
@@ -169,37 +234,47 @@
       });
   }
 
-  function upsertTransaction(tx) {
-    return api("/rest/v1/transactions", {
+  function toRow(tx) {
+    return {
+      id: tx.id,
+      user_id: userId,
+      type: tx.type,
+      amount: tx.amount,
+      category: tx.category,
+      description: tx.description || "",
+      tx_date: tx.date
+    };
+  }
+
+  // Upserts many transactions in a single request.
+  function upsertTransactions(txs) {
+    if (!txs.length) return Promise.resolve(null);
+    return api(REST + TABLES.transactions + "?on_conflict=id", {
       method: "POST",
       headers: { "Prefer": "resolution=merge-duplicates" },
-      body: {
-        id: tx.id,
-        user_id: userId,
-        type: tx.type,
-        amount: tx.amount,
-        category: tx.category,
-        description: tx.description || "",
-        tx_date: tx.date
-      }
+      body: txs.map(toRow)
     });
   }
 
+  function upsertTransaction(tx) {
+    return upsertTransactions([tx]);
+  }
+
   function deleteTransaction(id) {
-    return api("/rest/v1/transactions?id=eq." + encodeURIComponent(id), {
+    return api(REST + TABLES.transactions + "?id=eq." + encodeURIComponent(id), {
       method: "DELETE"
     });
   }
 
   function deleteAllTransactions() {
-    return api("/rest/v1/transactions?user_id=eq." + encodeURIComponent(userId), {
+    return api(REST + TABLES.transactions + "?user_id=eq." + encodeURIComponent(userId), {
       method: "DELETE"
     });
   }
 
   // ---- Budgets -----------------------------------------------------------
   function fetchBudgets() {
-    return api("/rest/v1/budgets").then(function (rows) {
+    return api(REST + TABLES.budgets).then(function (rows) {
       var map = {};
       rows.forEach(function (r) { map[r.category] = Number(r.limit_amount); });
       return map;
@@ -207,7 +282,8 @@
   }
 
   function upsertBudget(category, amount) {
-    return api("/rest/v1/budgets", {
+    // Conflict target must match unique (user_id, category), not the id PK.
+    return api(REST + TABLES.budgets + "?on_conflict=user_id,category", {
       method: "POST",
       headers: { "Prefer": "resolution=merge-duplicates" },
       body: {
@@ -220,7 +296,7 @@
 
   function deleteBudget(category) {
     return api(
-      "/rest/v1/budgets?user_id=eq." + encodeURIComponent(userId) +
+      REST + TABLES.budgets + "?user_id=eq." + encodeURIComponent(userId) +
       "&category=eq." + encodeURIComponent(category),
       { method: "DELETE" }
     );
@@ -228,7 +304,7 @@
 
   // ---- Custom Categories -------------------------------------------------
   function fetchCategories() {
-    return api("/rest/v1/categories").then(function (rows) {
+    return api(REST + TABLES.categories).then(function (rows) {
       var map = {};
       rows.forEach(function (r) {
         map[r.name] = {
@@ -241,7 +317,8 @@
   }
 
   function upsertCategory(name, color, keywords) {
-    return api("/rest/v1/categories", {
+    // Conflict target must match unique (user_id, name), not the id PK.
+    return api(REST + TABLES.categories + "?on_conflict=user_id,name", {
       method: "POST",
       headers: { "Prefer": "resolution=merge-duplicates" },
       body: {
@@ -255,7 +332,7 @@
 
   function deleteCategory(name) {
     return api(
-      "/rest/v1/categories?user_id=eq." + encodeURIComponent(userId) +
+      REST + TABLES.categories + "?user_id=eq." + encodeURIComponent(userId) +
       "&name=eq." + encodeURIComponent(name),
       { method: "DELETE" }
     );
@@ -301,6 +378,7 @@
     // Transactions
     fetchTransactions: fetchTransactions,
     upsertTransaction: upsertTransaction,
+    upsertTransactions: upsertTransactions,
     deleteTransaction: deleteTransaction,
     deleteAllTransactions: deleteAllTransactions,
     // Budgets

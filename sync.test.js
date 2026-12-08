@@ -1,0 +1,319 @@
+/*
+ * Tests for supabase.js + sync.js + auth.js against a fake Supabase server.
+ * The browser scripts are loaded into a vm context with stubbed fetch,
+ * localStorage and window.
+ */
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const URL_ = "https://demo.supabase.co";
+const KEY = "sb_publishable_test";
+
+function memoryStorage() {
+  const data = {};
+  return {
+    getItem: (k) => (k in data ? data[k] : null),
+    setItem: (k, v) => { data[k] = String(v); },
+    removeItem: (k) => { delete data[k]; },
+    _data: data
+  };
+}
+
+const TABLE_PREFIX = "smart_expense_tracker_";
+
+// Minimal PostgREST/GoTrue imitation: 201/204 with empty bodies, like the real thing.
+function fakeServer(opts) {
+  opts = opts || {};
+  const server = {
+    calls: [],
+    tables: { transactions: {}, budgets: {}, categories: {} },
+    users: {},
+    validTokens: new Set(),
+    tokenSeq: 0,
+    failNext: 0
+  };
+  function issue(user) {
+    const access = "at-" + (++server.tokenSeq);
+    const refresh = "rt-" + server.tokenSeq;
+    server.validTokens.add(access);
+    user.refresh = refresh;
+    return { access_token: access, refresh_token: refresh, user: { id: user.id } };
+  }
+  function reply(status, body) {
+    const text = body === undefined ? "" : JSON.stringify(body);
+    return Promise.resolve({
+      ok: status >= 200 && status < 300,
+      status: status,
+      text: () => Promise.resolve(text),
+      json: () => Promise.resolve(JSON.parse(text))
+    });
+  }
+  server.fetch = function (url, init) {
+    init = init || {};
+    const method = init.method || "GET";
+    const body = init.body ? JSON.parse(init.body) : null;
+    const headers = init.headers || {};
+    const u = new URL(url);
+    server.calls.push({ method, path: u.pathname, search: u.search, body, headers });
+
+    if (u.pathname === "/auth/v1/signup") {
+      const email = body.email;
+      if (server.users[email]) return reply(422, { msg: "User already registered" });
+      const user = { id: "uid-" + Object.keys(server.users).length, password: body.password };
+      server.users[email] = user;
+      if (opts.confirmEmail) return reply(200, { id: user.id });
+      return reply(200, issue(user));
+    }
+    if (u.pathname === "/auth/v1/token") {
+      const grant = u.searchParams.get("grant_type");
+      if (grant === "password") {
+        const user = server.users[body.email];
+        if (!user || user.password !== body.password) return reply(400, { error_description: "Invalid login credentials" });
+        if (opts.confirmEmail) return reply(400, { msg: "Email not confirmed" });
+        return reply(200, issue(user));
+      }
+      if (grant === "refresh_token") {
+        const user = Object.values(server.users).find((x) => x.refresh === body.refresh_token);
+        if (!user) return reply(400, { msg: "Invalid Refresh Token" });
+        return reply(200, issue(user));
+      }
+    }
+    if (u.pathname.startsWith("/rest/v1/")) {
+      if (server.failNext > 0) { server.failNext--; return reply(500, { message: "boom" }); }
+      const token = (headers.Authorization || "").replace("Bearer ", "");
+      if (!server.validTokens.has(token)) return reply(401, { message: "JWT expired" });
+      // Tables live under the repo prefix in the shared project; anything
+      // else does not exist, as PostgREST would answer.
+      const fullName = u.pathname.slice("/rest/v1/".length);
+      const name = fullName.startsWith(TABLE_PREFIX) ? fullName.slice(TABLE_PREFIX.length) : null;
+      const table = name && server.tables[name];
+      if (!table) return reply(404, { message: "relation \"public." + fullName + "\" does not exist" });
+      const keyCols = {
+        transactions: ["id"],
+        budgets: ["user_id", "category"],
+        categories: ["user_id", "name"]
+      }[name];
+      if (method === "GET") return reply(200, Object.values(table));
+      if (method === "POST") {
+        const onConflict = u.searchParams.get("on_conflict");
+        const conflictCols = onConflict ? onConflict.split(",") : ["id"];
+        const rows = Array.isArray(body) ? body : [body];
+        for (const row of rows) {
+          // Mirror Postgres: a unique violation on a column set other than
+          // the conflict target is a 409.
+          if (conflictCols.join() !== keyCols.join()) {
+            const k = keyCols.map((c) => row[c]).join("|");
+            if (table[k]) return reply(409, { message: "duplicate key value violates unique constraint" });
+          }
+          table[keyCols.map((c) => row[c]).join("|")] = row;
+        }
+        return reply(201);
+      }
+      if (method === "DELETE") {
+        for (const [k, row] of Object.entries(table)) {
+          let match = true;
+          u.searchParams.forEach((v, col) => {
+            if (v.startsWith("eq.") && String(row[col]) !== v.slice(3)) match = false;
+          });
+          if (match) delete table[k];
+        }
+        return reply(204);
+      }
+    }
+    return reply(404, { message: "not found" });
+  };
+  return server;
+}
+
+function loadApp(server) {
+  const storage = memoryStorage();
+  const listeners = {};
+  const ctx = {
+    fetch: server.fetch,
+    localStorage: storage,
+    navigator: { onLine: true },
+    setInterval: () => 0,
+    clearInterval: () => {},
+    console,
+    URL,
+    TextEncoder,
+    crypto: globalThis.crypto,
+    addEventListener: (n, fn) => { listeners[n] = fn; },
+    removeEventListener: () => {}
+  };
+  ctx.self = ctx;
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  for (const f of ["supabase.js", "sync.js", "auth.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, f), "utf8"), ctx, { filename: f });
+  }
+  ctx.Supabase.init(URL_, KEY);
+  return ctx;
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+async function settle() { for (let i = 0; i < 20; i++) await flush(); }
+
+async function loggedIn(opts) {
+  const server = fakeServer(opts);
+  const app = loadApp(server);
+  const r = await app.ExpenseAuth.register("alice", "secret123");
+  assert.ok(r.ok, "register should succeed: " + r.error);
+  app.Sync.init("alice");
+  return { server, app };
+}
+
+function tx(id, amount) {
+  return { id, type: "expense", amount: amount || 100, category: "Food", description: "x" + id, date: "2026-12-01" };
+}
+
+function queue(app) {
+  return JSON.parse(app.localStorage.getItem("smart-expense-tracker:sync_queue:alice") || "[]");
+}
+
+// ---- A: empty 201/204 responses must count as success -------------------
+test("A: successful upsert and delete are not queued as failures", async () => {
+  const { server, app } = await loggedIn();
+  app.Sync.saveTransactions([tx("t1")]);
+  await settle();
+  assert.ok(server.tables.transactions.t1, "row stored remotely");
+  app.Sync.saveTransactions([]);
+  await app.Sync.deleteTransactionRemote("t1");
+  await settle();
+  assert.strictEqual(server.tables.transactions.t1, undefined);
+  assert.deepStrictEqual(queue(app), []);
+});
+
+// ---- B: budgets/categories upsert on their unique keys ------------------
+test("B: updating an existing budget and category does not 409", async () => {
+  const { server, app } = await loggedIn();
+  app.Sync.saveBudgets({ Food: 1000 });
+  await settle();
+  app.Sync.saveBudgets({ Food: 2000 });
+  app.Sync.saveCategories({ Pets: { color: "#000", keywords: ["dog"] } });
+  await settle();
+  app.Sync.saveCategories({ Pets: { color: "#fff", keywords: ["cat"] } });
+  await settle();
+  assert.strictEqual(Object.values(server.tables.budgets)[0].limit_amount, 2000);
+  assert.strictEqual(Object.values(server.tables.categories)[0].color, "#fff");
+  assert.deepStrictEqual(queue(app), []);
+});
+
+// ---- C: expired access token is refreshed and the request retried -------
+test("C: expired access token is refreshed transparently", async () => {
+  const { server, app } = await loggedIn();
+  server.validTokens.clear(); // every issued access token has expired
+  app.Sync.saveTransactions([tx("t1")]);
+  await settle();
+  assert.ok(server.tables.transactions.t1, "write succeeded after refresh");
+  assert.ok(server.calls.some((c) => c.search === "?grant_type=refresh_token"));
+  assert.deepStrictEqual(queue(app), []);
+});
+
+test("C: refresh token survives a page reload", async () => {
+  const { server, app } = await loggedIn();
+  const app2 = loadApp(server);
+  app2.localStorage._data && Object.assign(app2.localStorage._data, app.localStorage._data);
+  app2.Supabase.restoreSession();
+  server.validTokens.clear();
+  const rows = await app2.Supabase.fetchTransactions();
+  assert.deepStrictEqual(Array.from(rows), []);
+});
+
+// ---- D: only changed transactions are pushed, in a single request --------
+test("D: saving pushes only changed rows in one request", async () => {
+  const { server, app } = await loggedIn();
+  const many = [];
+  for (let i = 0; i < 50; i++) many.push(tx("t" + i));
+  app.Sync.saveTransactions(many);
+  await settle();
+  const before = server.calls.length;
+  app.Sync.saveTransactions(many.concat([tx("new")]));
+  await settle();
+  const posts = server.calls.slice(before).filter((c) => c.method === "POST");
+  assert.strictEqual(posts.length, 1);
+  assert.strictEqual(posts[0].body.length, 1);
+  assert.strictEqual(posts[0].body[0].id, "new");
+});
+
+// ---- E: rows deleted on another device do not come back ------------------
+test("E: pull drops rows deleted remotely, keeps never-synced local rows", async () => {
+  const { server, app } = await loggedIn();
+  app.Sync.saveTransactions([tx("a"), tx("b")]);
+  await settle();
+  // Another device deletes "a".
+  delete server.tables.transactions.a;
+  await app.Sync.pullAll();
+  const ids = Array.from(app.Sync.loadTransactions(), (t) => t.id).sort();
+  assert.deepStrictEqual(ids, ["b"]);
+});
+
+test("E: a pending local delete is not undone by a pull", async () => {
+  const { server, app } = await loggedIn();
+  app.Sync.saveTransactions([tx("a")]);
+  await settle();
+  server.failNext = 1; // delete request fails → queued
+  app.Sync.saveTransactions([]);
+  await app.Sync.deleteTransactionRemote("a");
+  await app.Sync.pullAll();
+  assert.strictEqual(app.Sync.loadTransactions().length, 0);
+});
+
+test("E: local rows created before sync was enabled are kept and uploaded", async () => {
+  const server = fakeServer();
+  const app = loadApp(server);
+  await app.ExpenseAuth.register("alice", "secret123");
+  app.localStorage.setItem("smart-expense-tracker:transactions:alice", JSON.stringify([tx("old")]));
+  app.Sync.init("alice");
+  await app.Sync.pullAll();
+  await settle();
+  assert.deepStrictEqual(Array.from(app.Sync.loadTransactions(), (t) => t.id), ["old"]);
+  assert.ok(server.tables.transactions.old, "uploaded");
+});
+
+// ---- F: Supabase sign-up failures are reported, not hidden -----------------
+test("F: register reports Supabase failure instead of creating a local-only account", async () => {
+  const server = fakeServer();
+  server.fetch = () => Promise.reject(new TypeError("Failed to fetch"));
+  const app = loadApp(server);
+  const r = await app.ExpenseAuth.register("bob", "secret123");
+  assert.strictEqual(r.ok, false);
+  assert.match(r.error, /Failed to fetch/);
+  assert.deepStrictEqual(Object.keys(app.ExpenseAuth._loadUsers()), []);
+});
+
+test("F: register reports when Supabase requires email confirmation", async () => {
+  const server = fakeServer({ confirmEmail: true });
+  const app = loadApp(server);
+  const r = await app.ExpenseAuth.register("bob", "secret123");
+  assert.strictEqual(r.ok, false);
+  assert.match(r.error, /confirm/i);
+});
+
+// ---- H: status reflects failures and pending writes --------------------
+test("H: status shows error with pending count after a failed write", async () => {
+  const { server, app } = await loggedIn();
+  assert.strictEqual(app.Sync.getStatus(), "synced");
+  server.failNext = 1;
+  app.Sync.saveTransactions([tx("t1")]);
+  await settle();
+  assert.strictEqual(app.Sync.getStatus(), "error");
+  assert.strictEqual(app.Sync.getPendingCount(), 1);
+  assert.match(app.Sync.getLastError(), /boom/);
+  await app.Sync.flushQueue();
+  await settle();
+  assert.strictEqual(app.Sync.getStatus(), "synced");
+  assert.strictEqual(app.Sync.getPendingCount(), 0);
+});
+
+test("sign-up uses a reserved .invalid email domain that can never receive mail", async () => {
+  const server = fakeServer();
+  const app = loadApp(server);
+  const r = await app.ExpenseAuth.register("Bob", "secret123");
+  assert.strictEqual(r.ok, true);
+  const signup = server.calls.find((c) => c.path === "/auth/v1/signup");
+  assert.strictEqual(signup.body.email, "bob@smart-expense-tracker.invalid");
+});
