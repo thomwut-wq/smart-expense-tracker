@@ -181,3 +181,11 @@ test("the dark address-bar colour is the dark canvas from tokens.css", () => {
   const hex = "#" + ch.map(n => Number(n).toString(16).padStart(2, "0")).join("");
   assert.strictEqual(loadTheme({ mode: "dark" }).meta.content, hex);
 });
+
+test("the Amber theme is gone; someone who had chosen it gets Violet", () => {
+  const { Theme, styleProps } = loadTheme("amber");
+  assert.ok(!("amber" in Theme.getThemes()));
+  assert.deepStrictEqual(Object.keys(Theme.getThemes()), ["indigo", "emerald", "rose", "sky", "violet", "teal", "slate"]);
+  assert.strictEqual(Theme.get(), "violet");
+  assert.strictEqual(styleProps["--accent-600"], "124 58 237");
+});

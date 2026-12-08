@@ -57,7 +57,7 @@ Type natural language and it adds the transaction in one click:
 ### Design
 - **Friendly Pastel** UI style with Inter font
 - Gradient buttons, rounded cards, glassmorphism auth screen
-- 8 built-in color themes (Violet, Indigo, Emerald, Rose, Amber, Sky, Teal, Slate)
+- 7 built-in color themes (Violet, Indigo, Emerald, Rose, Sky, Teal, Slate)
 - Sync status indicator in header (Synced / Offline / Local)
 - Responsive — works on mobile, tablet, and desktop
 - PWA-ready with offline support via service worker
