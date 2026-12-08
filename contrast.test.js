@@ -49,7 +49,7 @@ test("light mode: text tokens are readable on every surface", () => {
   }
   check(fails, "info-700 on info-100", light["info-700"], light["info-100"]);
   check(fails, "surface on ink-2 (dark buttons)", light.surface, light["ink-2"]);
-  check(fails, "white on warning-700 (session banner)", "#ffffff", light["warning-700"]);
+  check(fails, "white on warning-solid (session banner)", "#ffffff", light["warning-solid"]);
   assert.deepStrictEqual(fails, []);
 });
 
@@ -77,6 +77,40 @@ test("markup uses the readable text shades", () => {
       if (/text-faint/.test(line) && !/>–</.test(line)) bad.push("text-faint");
       for (const b of bad) fails.push(f + ":" + (i + 1) + " " + b);
     });
+  }
+  assert.deepStrictEqual(fails, []);
+});
+
+const dark = Object.assign({}, light, block("html.dark"));
+const hexOf = ch => "#" + ch.split(" ").map(n => Number(n).toString(16).padStart(2, "0")).join("");
+
+test("dark mode: text tokens are readable on every surface", () => {
+  const fails = [];
+  for (const t of ["ink", "ink-2", "ink-3", "ink-4", "muted"]) {
+    for (const g of ["surface", "sunken", "subtle", "canvas"]) check(fails, t + " on " + g, dark[t], dark[g]);
+  }
+  for (const t of ["positive", "negative", "warning"]) {
+    for (const g of ["surface", t + "-50", t + "-100"]) check(fails, t + "-700 on " + g, dark[t + "-700"], dark[g]);
+  }
+  check(fails, "info-700 on info-100", dark["info-700"], dark["info-100"]);
+  check(fails, "surface on ink-2 (dark buttons)", dark.surface, dark["ink-2"]);
+  check(fails, "white on warning-solid (session banner)", "#ffffff", dark["warning-solid"]);
+  assert.deepStrictEqual(fails, []);
+});
+
+test("dark mode: every theme's accent text, borders and buttons are readable", () => {
+  const fails = [];
+  for (const id of Object.keys(THEMES)) {
+    const a = {};
+    for (const [k, v] of Object.entries(Theme.accentTokens(id, true))) a[k] = hexOf(v);
+    check(fails, id + " fg on surface", a["accent-fg"], dark.surface);
+    check(fails, id + " fg on canvas", a["accent-fg"], a.canvas);
+    check(fails, id + " fg on accent-50", a["accent-fg"], a["accent-50"]);
+    check(fails, id + " fg on accent-100", a["accent-fg"], a["accent-100"]);
+    check(fails, id + " accent-700 on surface", a["accent-700"], dark.surface);
+    check(fails, id + " active-tab border on surface", a["accent-600"], dark.surface, 3);
+    check(fails, id + " white on solid", "#ffffff", a["accent-solid"]);
+    check(fails, id + " white on partner solid", "#ffffff", a["accent2-solid"]);
   }
   assert.deepStrictEqual(fails, []);
 });

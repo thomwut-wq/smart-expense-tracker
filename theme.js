@@ -25,8 +25,10 @@
   var STORAGE_KEY = "smart-expense-tracker:theme";
   var MODE_KEY = "smart-expense-tracker:mode";
   var MODES = { auto: true, light: true, dark: true };
-  // The dark --canvas colour (tokens.css html.dark), for the address bar.
+  // Dark --canvas and --surface (tokens.css html.dark): the address bar
+  // colour, and the ground dark accent tints are mixed over.
   var DARK_CANVAS = "#0b1220";
+  var DARK_SURFACE = "#111a2e";
 
   // Each theme defines an accent palette (50–800), a partner hue for
   // two-colour gradients, and the header gradient. fg is the shade used for
@@ -157,12 +159,14 @@
     return ((n >> 16) & 255) + " " + ((n >> 8) & 255) + " " + (n & 255);
   }
 
-  // Mix a hex colour over white at the given alpha, as channels.
-  function overWhite(hex, alpha) {
-    return hexToChannels(hex).split(" ").map(function (c) {
-      return Math.round(255 - (255 - Number(c)) * alpha);
+  // Mix a hex colour over another at the given alpha, as channels.
+  function mix(hex, ground, alpha) {
+    var g = hexToChannels(ground).split(" ");
+    return hexToChannels(hex).split(" ").map(function (c, i) {
+      return Math.round(Number(g[i]) + (Number(c) - Number(g[i])) * alpha);
     }).join(" ");
   }
+  function overWhite(hex, alpha) { return mix(hex, "#ffffff", alpha); }
 
   // WCAG contrast ratio between two hex colours (1 to 21).
   function luminance(hex) {
@@ -205,6 +209,31 @@
     return resolveMode(mode, !!(systemQuery && systemQuery.matches)) === "dark";
   }
 
+  // The theme's accent variables (name -> RGB channels) for light or dark.
+  // Dark lightens the text shades and turns the pale tints into the 500
+  // shade at low alpha over the dark surface; buttons keep their shade.
+  function accentTokens(id, dark) {
+    var theme = THEMES[id] || THEMES.violet;
+    var c = theme.colors, p = theme.partner, out = {}, k;
+    for (k in c) out["accent-" + k] = hexToChannels(c[k]);
+    for (k in p) if (k !== "solid") out["accent2-" + k] = hexToChannels(p[k]);
+    out["accent-fg"] = hexToChannels(c[theme.fg]);
+    out["accent-solid"] = hexToChannels(c[theme.solid]);
+    out["accent2-solid"] = hexToChannels(p[p.solid]);
+    out.canvas = overWhite(c[50], 0.3);
+    if (dark) {
+      out["accent-50"] = mix(c[500], DARK_SURFACE, 0.12);
+      out["accent-100"] = mix(c[500], DARK_SURFACE, 0.22);
+      out["accent-600"] = hexToChannels(c[400]);
+      out["accent-700"] = hexToChannels(c[300]);
+      out["accent-800"] = hexToChannels(c[300]);
+      out["accent-fg"] = hexToChannels(contrast(c[400], DARK_SURFACE) >= 4.5 ? c[400] : c[300]);
+      out["accent2-50"] = mix(p[500], DARK_SURFACE, 0.12);
+      out.canvas = hexToChannels(DARK_CANVAS);
+    }
+    return out;
+  }
+
   function get() { return current; }
 
   function set(id) {
@@ -230,15 +259,8 @@
     // Token channels read by the Tailwind colours accent-*, accent2-* and
     // canvas (see tokens.css and the config in index.html).
     var root = document.documentElement;
-    var k;
-    for (k in c) root.style.setProperty("--accent-" + k, hexToChannels(c[k]));
-    for (k in theme.partner) {
-      if (k !== "solid") root.style.setProperty("--accent2-" + k, hexToChannels(theme.partner[k]));
-    }
-    root.style.setProperty("--accent-fg", hexToChannels(c[theme.fg]));
-    root.style.setProperty("--accent-solid", hexToChannels(c[theme.solid]));
-    root.style.setProperty("--accent2-solid", hexToChannels(theme.partner[theme.partner.solid]));
-    root.style.setProperty("--canvas", overWhite(c[50], 0.3));
+    var vars = accentTokens(current, dark);
+    for (var name in vars) root.style.setProperty("--" + name, vars[name]);
 
     // Do not write tailwind.config here. The Tailwind Play CDN rebuilds all
     // CSS on every config change, and doing that while the app renders its
@@ -277,6 +299,7 @@
   return {
     hexToChannels: hexToChannels,
     overWhite: overWhite,
+    accentTokens: accentTokens,
     contrast: contrast,
     get: get,
     set: set,

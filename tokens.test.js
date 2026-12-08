@@ -53,3 +53,12 @@ test("tokens.css is in the offline shell", () => {
   const sw = fs.readFileSync(path.join(__dirname, "sw.js"), "utf8");
   assert.match(sw, /"\.\/tokens\.css"/);
 });
+
+test("dark mode overrides every neutral and every status tint and text shade", () => {
+  const m = css.match(/html\.dark\s*\{([^}]*)\}/);
+  assert.ok(m, "html.dark block missing in tokens.css");
+  const dark = new Set([...m[1].matchAll(/(--[a-z0-9-]+)\s*:/g)].map(x => x[1]));
+  const need = [...rootBlock().matchAll(/(--[a-z0-9-]+)\s*:/g)].map(x => x[1])
+    .filter(v => !/-(400|500|600|solid)$/.test(v));
+  assert.deepStrictEqual(need.filter(v => !dark.has(v)), []);
+});

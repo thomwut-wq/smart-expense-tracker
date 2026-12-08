@@ -44,7 +44,7 @@
             accent2: ramp("accent2", [50, 500, 600, 700, "solid"]),
             positive: ramp("positive", [50, 100, 400, 500, 600, 700]),
             negative: ramp("negative", [50, 100, 400, 500, 600, 700]),
-            warning: ramp("warning", [50, 100, 400, 500, 600, 700]),
+            warning: ramp("warning", [50, 100, 400, 500, 600, 700, "solid"]),
             info: ramp("info", [100, 700])
           },
           fontFamily: {
@@ -80,8 +80,8 @@
     @media (prefers-reduced-motion: reduce) { .tx-dialog[open] { animation: none; } }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+    ::-webkit-scrollbar-thumb { background: rgb(var(--line-strong)); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgb(var(--muted)); }
   </style>
 </head>
 <body class="h-full bg-canvas text-ink-2 antialiased">
@@ -160,7 +160,7 @@
     <div id="appScreen" class="hidden">
 
     <!-- Session timeout warning banner -->
-    <div id="sessionWarning" class="fixed inset-x-0 top-0 z-[60] hidden bg-warning-700 text-white shadow-float">
+    <div id="sessionWarning" class="fixed inset-x-0 top-0 z-[60] hidden bg-warning-solid text-white shadow-float">
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 text-sm">
         <p id="sessionWarningText" class="font-medium"></p>
         <button id="sessionStayBtn" type="button"

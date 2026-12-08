@@ -142,7 +142,7 @@ test("blocked storage falls back to Violet and Auto without throwing", () => {
   assert.strictEqual(Theme.get(), "violet");
   assert.strictEqual(Theme.getMode(), "auto");
   assert.strictEqual(Theme.isDark(), true);
-  assert.strictEqual(styleProps["--accent-600"], "124 58 237");
+  assert.strictEqual(styleProps["--accent-solid"], "124 58 237");
   assert.doesNotThrow(() => Theme.setMode("dark"));
 });
 
@@ -159,4 +159,25 @@ test("setMode stores the choice; an invalid value becomes Auto", () => {
 test("the address-bar colour is the accent in light mode", () => {
   const { meta } = loadTheme({ theme: "emerald", mode: "light" });
   assert.strictEqual(meta.content, "#059669");
+});
+
+test("switching theme in dark mode writes that theme's dark accents", () => {
+  const { Theme, styleProps } = loadTheme({ mode: "dark" });
+  Theme.set("emerald");
+  assert.strictEqual(styleProps["--accent-fg"], "52 211 153");
+  assert.strictEqual(styleProps["--accent-solid"], "4 120 87");
+  assert.strictEqual(styleProps["--canvas"], "11 18 32");
+});
+
+test("leaving dark mode restores the light accents", () => {
+  const { Theme, styleProps } = loadTheme({ theme: "emerald", mode: "dark" });
+  Theme.setMode("light");
+  assert.strictEqual(styleProps["--accent-fg"], "4 120 87");
+});
+
+test("the dark address-bar colour is the dark canvas from tokens.css", () => {
+  const css = fs.readFileSync(path.join(__dirname, "tokens.css"), "utf8");
+  const ch = css.match(/html\.dark\s*\{[^}]*--canvas:\s*([^;]+);/)[1].trim().split(/\s+/);
+  const hex = "#" + ch.map(n => Number(n).toString(16).padStart(2, "0")).join("");
+  assert.strictEqual(loadTheme({ mode: "dark" }).meta.content, hex);
 });
