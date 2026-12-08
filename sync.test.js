@@ -33,8 +33,11 @@ function fakeServer(opts) {
     users: {},
     validTokens: new Set(),
     tokenSeq: 0,
-    failNext: 0
+    failNext: 0,
+    clock: 0
   };
+  // Stand-in for the updated_at triggers: every write gets a later stamp.
+  server.stamp = () => "2026-12-08T00:00:00." + String(++server.clock).padStart(6, "0") + "Z";
   function issue(user) {
     const access = "at-" + (++server.tokenSeq);
     const refresh = "rt-" + server.tokenSeq;
@@ -42,11 +45,13 @@ function fakeServer(opts) {
     user.refresh = refresh;
     return { access_token: access, refresh_token: refresh, user: { id: user.id } };
   }
-  function reply(status, body) {
+  function reply(status, body, replyHeaders) {
     const text = body === undefined ? "" : JSON.stringify(body);
+    const h = replyHeaders || {};
     return Promise.resolve({
       ok: status >= 200 && status < 300,
       status: status,
+      headers: { get: (n) => (n in h ? h[n] : null) },
       text: () => Promise.resolve(text),
       json: () => Promise.resolve(JSON.parse(text))
     });
@@ -96,7 +101,18 @@ function fakeServer(opts) {
         budgets: ["user_id", "category"],
         categories: ["user_id", "name"]
       }[name];
-      if (method === "GET") return reply(200, Object.values(table));
+      if (method === "GET") {
+        const rows = Object.values(table);
+        if (u.searchParams.get("limit") === "1") {
+          // Change check: newest updated_at plus the row count, which
+          // PostgREST sends in Content-Range for Prefer: count=exact.
+          const latest = rows.map((r) => r.updated_at).sort().pop();
+          const range = rows.length ? "0-0/" + rows.length : "*/0";
+          const sendCount = headers.Prefer === "count=exact" && !opts.noCountHeader;
+          return reply(200, latest ? [{ updated_at: latest }] : [], sendCount ? { "Content-Range": range } : {});
+        }
+        return reply(200, rows);
+      }
       if (method === "POST") {
         const onConflict = u.searchParams.get("on_conflict");
         const conflictCols = onConflict ? onConflict.split(",") : ["id"];
@@ -108,7 +124,7 @@ function fakeServer(opts) {
             const k = keyCols.map((c) => row[c]).join("|");
             if (table[k]) return reply(409, { message: "duplicate key value violates unique constraint" });
           }
-          table[keyCols.map((c) => row[c]).join("|")] = row;
+          table[keyCols.map((c) => row[c]).join("|")] = Object.assign({}, row, { updated_at: server.stamp() });
         }
         return reply(201);
       }
@@ -131,12 +147,25 @@ function fakeServer(opts) {
 function loadApp(server) {
   const storage = memoryStorage();
   const listeners = {};
+  const docListeners = {};
+  const timers = new Set();
+  let timerSeq = 0;
   const ctx = {
     fetch: server.fetch,
     localStorage: storage,
     navigator: { onLine: true },
-    setInterval: () => 0,
-    clearInterval: () => {},
+    setInterval: () => { const id = ++timerSeq; timers.add(id); return id; },
+    clearInterval: (id) => { timers.delete(id); },
+    _timers: timers,
+    document: {
+      visibilityState: "visible",
+      addEventListener: (n, fn) => { docListeners[n] = fn; },
+      removeEventListener: (n, fn) => { if (docListeners[n] === fn) delete docListeners[n]; }
+    },
+    _setVisibility: (state) => {
+      ctx.document.visibilityState = state;
+      if (docListeners.visibilitychange) docListeners.visibilitychange();
+    },
     console,
     URL,
     TextEncoder,
@@ -357,4 +386,72 @@ test("after a reload, the first pull runs right away and reports Synced", async 
   await app2.Sync.pullAll();
   assert.ok(server.calls.length > before, "pull made requests");
   assert.strictEqual(statuses[statuses.length - 1], "synced");
+});
+
+// ---- Polling cost --------------------------------------------------------
+function fullTableGets(server, from) {
+  return server.calls.slice(from).filter((c) =>
+    c.method === "GET" && c.path.startsWith("/rest/v1/") && !c.search.includes("limit=1"));
+}
+
+test("a poll with no remote changes downloads no table data", async () => {
+  const { server, app } = await loggedIn();
+  app.Sync.saveTransactions([tx("t1"), tx("t2")]);
+  await settle();
+  await app.Sync.pullAll();
+  await app.Sync.poll(); // the first poll after our own write sees it once
+  const from = server.calls.length;
+  await app.Sync.poll();
+  await app.Sync.poll();
+  assert.deepStrictEqual(fullTableGets(server, from), []);
+  assert.ok(server.calls.length > from, "the change check itself ran");
+  assert.strictEqual(app.Sync.getStatus(), "synced");
+});
+
+test("a poll pulls everything after a remote insert, edit or delete", async () => {
+  const { server, app } = await loggedIn();
+  app.Sync.saveTransactions([tx("t1")]);
+  await settle();
+  await app.Sync.pullAll();
+  await app.Sync.poll();
+  const local = () => JSON.parse(app.localStorage.getItem("smart-expense-tracker:transactions:alice")).map((t) => t.id + ":" + t.amount).sort();
+
+  // Another device adds a row.
+  server.tables.transactions.t2 = Object.assign({ user_id: "uid-0", tx_date: "2026-12-02" }, tx("t2", 50), { updated_at: server.stamp() });
+  await app.Sync.poll();
+  assert.deepStrictEqual(local(), ["t1:100", "t2:50"]);
+
+  // ...edits one (same count, newer updated_at)...
+  server.tables.transactions.t2 = Object.assign({}, server.tables.transactions.t2, { amount: 75, updated_at: server.stamp() });
+  await app.Sync.poll();
+  assert.deepStrictEqual(local(), ["t1:100", "t2:75"]);
+
+  // ...and deletes one (count drops, updated_at may not move).
+  delete server.tables.transactions.t1;
+  await app.Sync.poll();
+  assert.deepStrictEqual(local(), ["t2:75"]);
+});
+
+test("without a row count from the server, every poll falls back to a full pull", async () => {
+  const { server, app } = await loggedIn({ noCountHeader: true });
+  await app.Sync.pullAll();
+  const from = server.calls.length;
+  await app.Sync.poll();
+  assert.strictEqual(fullTableGets(server, from).length, 3);
+});
+
+test("polling stops while the tab is hidden and catches up when it is shown", async () => {
+  const { server, app } = await loggedIn();
+  assert.strictEqual(app._timers.size, 1, "polling after sign-in");
+  app._setVisibility("hidden");
+  assert.strictEqual(app._timers.size, 0, "no polling while hidden");
+  const from = server.calls.length;
+  app._setVisibility("visible");
+  await settle();
+  assert.strictEqual(app._timers.size, 1, "polling again");
+  assert.ok(server.calls.length > from, "checked for changes on return");
+  app.Sync.stop();
+  assert.strictEqual(app._timers.size, 0);
+  app._setVisibility("visible");
+  assert.strictEqual(app._timers.size, 0, "a stopped session does not restart polling");
 });
