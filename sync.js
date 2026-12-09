@@ -42,6 +42,9 @@
     tx: "smart-expense-tracker:transactions:",
     budget: "smart-expense-tracker:budgets:",
     cat: "smart-expense-tracker:categories:",
+    rec: "smart-expense-tracker:recurring:",
+    recSynced: "smart-expense-tracker:recurring_synced:",
+    recDeleted: "smart-expense-tracker:recurring_deleted:",
     queue: "smart-expense-tracker:sync_queue:",
     synced: "smart-expense-tracker:sync_ids:",
     deleted: "smart-expense-tracker:sync_deleted:"
@@ -381,6 +384,103 @@
     }
   }
 
+  // ---- Recurring items ---------------------------------------------------
+  // Like transactions, an item that never reached the server (offline, or
+  // created before the table existed) is kept on pull and uploaded; one
+  // that was synced and is now gone was deleted on another device.
+  function loadRecurring() {
+    try {
+      var list = JSON.parse(localGet(KEYS.rec + username) || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+
+  function saveRecurring(items, changedIds) {
+    localSet(KEYS.rec + username, JSON.stringify(items));
+    if (!enabled) return Promise.resolve();
+    var changed = changedIds ? items.filter(function (it) {
+      return changedIds.indexOf(it.id) !== -1;
+    }) : items;
+    if (!changed.length) return Promise.resolve();
+    if (!online) {
+      changed.forEach(function (it) { enqueue({ type: "upsertRec", data: it }); });
+      return Promise.resolve();
+    }
+    return pushRecurring(changed);
+  }
+
+  function pushRecurring(items) {
+    return Supabase.upsertRecurring(items).then(function () {
+      updateIdSet(KEYS.recSynced, items.map(function (it) { return it.id; }), true);
+      recordSuccess();
+    }, function (err) {
+      if (Supabase.isMissingTable(err)) return; // kept locally until the table exists
+      items.forEach(function (it) { enqueue({ type: "upsertRec", data: it }); });
+      recordError(err);
+    });
+  }
+
+  function confirmRecurringDeleted(id) {
+    updateIdSet(KEYS.recDeleted, [id], false);
+    updateIdSet(KEYS.recSynced, [id], false);
+  }
+
+  function deleteRecurringRemote(id) {
+    if (!enabled) return Promise.resolve();
+    updateIdSet(KEYS.recDeleted, [id], true);
+    if (!online) {
+      enqueue({ type: "deleteRec", data: { id: id } });
+      return Promise.resolve();
+    }
+    return runDeleteRecurring(id).catch(function (err) {
+      enqueue({ type: "deleteRec", data: { id: id } });
+      recordError(err);
+    });
+  }
+
+  function runDeleteRecurring(id) {
+    return Supabase.deleteRecurring(id).then(function () {
+      confirmRecurringDeleted(id);
+      recordSuccess();
+    }, function (err) {
+      if (Supabase.isMissingTable(err)) { confirmRecurringDeleted(id); return; }
+      throw err;
+    });
+  }
+
+  function mergeRecurring(localItems, remoteItems) {
+    var synced = loadIdSet(KEYS.recSynced);
+    var deleted = loadIdSet(KEYS.recDeleted);
+    var queued = {};
+    pendingQueue.forEach(function (q) { if (q.type === "upsertRec") queued[q.data.id] = true; });
+    var map = {};
+    var remoteIds = {};
+    remoteItems.forEach(function (it) {
+      remoteIds[it.id] = true;
+      if (!deleted[it.id]) map[it.id] = it;
+    });
+    var unsynced = [];
+    localItems.forEach(function (it) {
+      if (remoteIds[it.id]) {
+        if (queued[it.id]) map[it.id] = it;
+      } else if (!synced[it.id] || queued[it.id]) {
+        map[it.id] = it;
+        if (!queued[it.id]) unsynced.push(it);
+      }
+    });
+    saveIdSet(KEYS.recSynced, remoteIds);
+    Object.keys(deleted).forEach(function (id) { if (!remoteIds[id]) delete deleted[id]; });
+    saveIdSet(KEYS.recDeleted, deleted);
+    var order = localItems.map(function (it) { return it.id; });
+    var merged = Object.keys(map).map(function (id) { return map[id]; }).sort(function (a, b) {
+      var ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+      if (ia === -1) ia = order.length;
+      if (ib === -1) ib = order.length;
+      return ia - ib || String(a.name).localeCompare(String(b.name));
+    });
+    return { merged: merged, unsynced: unsynced };
+  }
+
   // ---- Pull (remote → local) --------------------------------------------
   // The change marker is read before the data, so a change that lands in
   // between shows up as a new marker on the next poll.
@@ -413,7 +513,8 @@
     var before = {
       transactions: localGet(KEYS.tx + username),
       budgets: localGet(KEYS.budget + username),
-      categories: localGet(KEYS.cat + username)
+      categories: localGet(KEYS.cat + username),
+      recurring: localGet(KEYS.rec + username)
     };
     return Promise.all([
       Supabase.fetchTransactions().then(function (remoteTxs) {
@@ -427,6 +528,12 @@
       }).catch(recordError),
       Supabase.fetchCategories().then(function (remoteCats) {
         localSet(KEYS.cat + username, JSON.stringify(remoteCats));
+      }).catch(recordError),
+      Supabase.fetchRecurring().then(function (remoteItems) {
+        if (remoteItems === null) return; // table not created yet
+        var result = mergeRecurring(loadRecurring(), remoteItems);
+        localSet(KEYS.rec + username, JSON.stringify(result.merged));
+        if (result.unsynced.length) return pushRecurring(result.unsynced);
       }).catch(recordError)
     ]).then(function () {
       // Only trust the marker when the whole pull succeeded.
@@ -435,10 +542,11 @@
       var changed = {
         transactions: localGet(KEYS.tx + username) !== before.transactions,
         budgets: localGet(KEYS.budget + username) !== before.budgets,
-        categories: localGet(KEYS.cat + username) !== before.categories
+        categories: localGet(KEYS.cat + username) !== before.categories,
+        recurring: localGet(KEYS.rec + username) !== before.recurring
       };
       if (dataChangeListener &&
-          (changed.transactions || changed.budgets || changed.categories)) {
+          (changed.transactions || changed.budgets || changed.categories || changed.recurring)) {
         try { dataChangeListener(changed); } catch (e) { /* ignore */ }
       }
     });
@@ -510,11 +618,14 @@
     // Collapse queued transaction upserts into one batched request
     // (last edit per id wins).
     var upserts = {};
+    var recUpserts = {};
     var others = [];
     queue.forEach(function (item) {
       if (item.type === "upsertTx") upserts[item.data.id] = item.data;
+      else if (item.type === "upsertRec") recUpserts[item.data.id] = item.data;
       else others.push(item);
     });
+    var recItems = Object.keys(recUpserts).map(function (id) { return recUpserts[id]; });
     var txs = Object.keys(upserts).map(function (id) { return upserts[id]; });
 
     var jobs = others.map(function (item) {
@@ -542,6 +653,9 @@
         case "deleteCat":
           run = Supabase.deleteCategory(item.data.name);
           break;
+        case "deleteRec":
+          run = runDeleteRecurring(item.data.id);
+          break;
         default:
           return Promise.resolve();
       }
@@ -551,6 +665,7 @@
       });
     });
     if (txs.length) jobs.push(pushTransactions(txs));
+    if (recItems.length) jobs.push(pushRecurring(recItems));
     return Promise.all(jobs).then(notifyStatus);
   }
 
@@ -576,6 +691,10 @@
     loadCategories: loadCategories,
     saveCategories: saveCategories,
     deleteCategoryRemote: deleteCategoryRemote,
+    // Recurring items
+    loadRecurring: loadRecurring,
+    saveRecurring: saveRecurring,
+    deleteRecurringRemote: deleteRecurringRemote,
     // Pull / queue
     pullAll: pullAll,
     poll: poll,
