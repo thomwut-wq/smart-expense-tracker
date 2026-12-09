@@ -45,3 +45,13 @@ test("the manifest matches the app: violet theme colour, cloud sync mentioned", 
   assert.strictEqual(manifest.theme_color, "#6d28d9");
   assert.doesNotMatch(manifest.description, /stored locally/);
 });
+
+test("tab icon: favicon.ico fallback plus a versioned SVG so caches refetch it", () => {
+  const html = read("index.html");
+  const ico = fs.readFileSync(path.join(__dirname, "favicon.ico"));
+  assert.strictEqual(ico.readUInt16LE(2), 1, "favicon.ico is not an ICO file");
+  assert.ok(ico.readUInt16LE(4) >= 2, "favicon.ico should hold 16px and 32px images");
+  assert.match(html, /<link rel="icon" href="\.\/favicon\.ico\?v=\d+" sizes="32x32" \/>/);
+  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="\.\/icon\.svg\?v=\d+" \/>/);
+  assert.ok(read("sw.js").includes('"./favicon.ico"'), "favicon.ico missing from sw.js SHELL");
+});
