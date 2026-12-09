@@ -341,3 +341,10 @@ test("the idle warning also moves into the recurring dialog", () => {
   assert.match(app, /function placeSessionWarning\(\)[\s\S]{0,700}recurringDialog/);
   assert.match(app, /el\("recurringDialog"\)\.addEventListener\("close", placeSessionWarning\)/);
 });
+
+test("the repeat count stays narrow so the unit picker fits beside it", () => {
+  const html = read("index.html");
+  const tag = html.match(/<input id="recInterval"[^>]*>/)[0];
+  assert.doesNotMatch(tag, /\bw-full\b/, "w-full beats w-24 and pushes the unit picker out of the dialog");
+  assert.match(tag, /\bw-24\b/);
+});
