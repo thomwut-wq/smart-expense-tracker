@@ -285,3 +285,59 @@ test("due rows put the user's item name through escapeHtml", () => {
   const body = src.slice(start, src.indexOf("\n  }\n", start));
   assert.match(body, /escapeHtml\(card\.name\)/);
 });
+
+test("settings has a recurring section with an add button, above categories", () => {
+  const html = read("index.html");
+  const section = html.indexOf('id="recurringSection"');
+  assert.ok(section !== -1, "no recurringSection");
+  assert.ok(section > html.indexOf('id="tab-panel-settings"'), "not in the settings tab");
+  assert.ok(section < html.indexOf('id="categoryForm"'), "should come before categories");
+  assert.match(html, /id="addRecurringBtn"/);
+  assert.match(html, /id="recurringList"/);
+});
+
+test("the recurring dialog has a labelled field for every setting", () => {
+  const html = read("index.html");
+  const start = html.indexOf('<dialog id="recurringDialog"');
+  assert.ok(start !== -1, "no recurringDialog");
+  const dialog = html.slice(start, html.indexOf("</dialog>", start));
+  assert.match(dialog, /aria-labelledby="recurringDialogTitle"/);
+  for (const id of ["recName", "recTypeExpense", "recTypeIncome", "recCategory", "recInterval", "recFrequency",
+    "recStart", "recEnd", "recFixed", "recAmount", "recAuto"]) {
+    const tag = new RegExp('<input[^>]*id="' + id + '"|<select[^>]*id="' + id + '"');
+    assert.match(dialog, tag, id + " missing");
+    // Wrapped in a <label>, or named by a <label for>.
+    const wrapped = new RegExp('<label[^>]*>(?:(?!</label>)[\\s\\S])*id="' + id + '"');
+    const forLabel = new RegExp('<label[^>]*for="' + id + '"');
+    assert.ok(wrapped.test(dialog) || forLabel.test(dialog), id + " has no label");
+  }
+  assert.match(dialog, /id="recAuto"[^>]*aria-describedby="recAutoHint"/);
+  assert.match(dialog, /id="recAutoHint"/);
+  assert.match(dialog, /id="recBackfill"[^>]*role="status"|role="status"[^>]*id="recBackfill"/);
+});
+
+test("recurring settings strings exist in English and Thai", () => {
+  stringsExist(["recurring", "recurringDesc", "addRecurring", "editRecurring", "recName", "recEvery",
+    "weeks", "months", "years", "recStart", "recEnd", "recFixed", "recAuto", "recAutoHint", "recBackfill",
+    "recNext", "recDelete", "recNone", "recInvalid", "recEnded", "confirmDeleteRec"]);
+});
+
+test("schedules are described in words in both languages", () => {
+  const src = read("app.js");
+  assert.match(src, /function describeSchedule\(item\)/);
+  stringsExist(["schedWeek", "schedWeekN", "schedMonth", "schedMonthN", "schedYear", "schedYearN"]);
+});
+
+test("recurring item names are escaped in the settings list", () => {
+  const src = read("app.js");
+  const start = src.indexOf("function renderRecurringList(");
+  assert.ok(start !== -1, "renderRecurringList missing");
+  const body = src.slice(start, src.indexOf("\n  }\n", start));
+  assert.match(body, /escapeHtml\(item\.name\)/);
+});
+
+test("the idle warning also moves into the recurring dialog", () => {
+  const app = read("app.js");
+  assert.match(app, /function placeSessionWarning\(\)[\s\S]{0,700}recurringDialog/);
+  assert.match(app, /el\("recurringDialog"\)\.addEventListener\("close", placeSessionWarning\)/);
+});

@@ -322,6 +322,7 @@
     } else {
       renderDueCard();
     }
+    if (currentTab === "settings") renderRecurringList();
   }
 
   // Mark one occurrence done; with an amount, also record its transaction.
@@ -347,6 +348,200 @@
   }
 
   function dayToLocalISO(day) { return day + "T12:00:00"; }
+
+  function dateLocale() { return I18n.getLang() === "th" ? "th-TH" : "en-GB"; }
+
+  // "Every month on day 5", "ทุก 2 สัปดาห์ วันศุกร์", …
+  function describeSchedule(item) {
+    var start = new Date(dayToLocalISO(item.startDate));
+    var n = item.interval || 1;
+    var many = n > 1 ? "N" : "";
+    if (item.frequency === "week") {
+      return t("schedWeek" + many, { n: n, day: start.toLocaleDateString(dateLocale(), { weekday: "long" }) });
+    }
+    if (item.frequency === "year") {
+      return t("schedYear" + many, { n: n, date: start.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }) });
+    }
+    return t("schedMonth" + many, { n: n, day: Number(item.startDate.slice(8, 10)) });
+  }
+
+  function renderRecurringList() {
+    var list = el("recurringList");
+    if (!list) return;
+    if (!state.recurring.length) {
+      list.innerHTML = '<li class="py-3 text-sm text-muted">' + escapeHtml(t("recNone")) + '</li>';
+      return;
+    }
+    var rows = state.recurring.map(function (item) {
+      return { item: item, next: Recurring.nextDue(item) };
+    }).sort(function (a, b) {
+      if (a.next === b.next) return String(a.item.name).localeCompare(String(b.item.name));
+      if (!a.next) return 1;
+      if (!b.next) return -1;
+      return a.next < b.next ? -1 : 1;
+    });
+    list.innerHTML = rows.map(function (row) {
+      var item = row.item;
+      var isIncome = item.type === "income";
+      var amount = item.fixed
+        ? '<span class="font-bold ' + (isIncome ? "text-positive-700" : "text-negative-700") + '">' +
+            (isIncome ? "+" : "-") + formatMoney(item.amount) + '</span>'
+        : '<span class="text-sm font-semibold text-muted">' + escapeHtml(t("varies")) + '</span>';
+      var next = row.next
+        ? t("recNext", { date: formatDate(dayToLocalISO(row.next)) })
+        : t("recEnded");
+      return (
+        '<li>' +
+          '<button type="button" data-rec-id="' + escapeHtml(item.id) + '" class="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400">' +
+            '<span class="min-w-0 flex-1">' +
+              '<span class="block truncate font-semibold text-ink-2">' + escapeHtml(item.name) +
+                (item.auto ? ' <span class="ml-1 rounded-full bg-accent-100 px-2 py-0.5 align-middle text-[11px] font-bold text-accent-fg">' + escapeHtml(t("recAutoShort")) + '</span>' : '') +
+              '</span>' +
+              '<span class="block text-xs text-muted">' + escapeHtml(describeSchedule(item)) + ' · ' + escapeHtml(next) + '</span>' +
+            '</span>' +
+            amount +
+          '</button>' +
+        '</li>'
+      );
+    }).join("");
+  }
+
+  // ---- Recurring dialog --------------------------------------------------
+  var editingRecurringId = null;
+
+  function recurringFormValues() {
+    return {
+      name: el("recName").value,
+      type: el("recTypeIncome").checked ? "income" : "expense",
+      category: el("recCategory").value,
+      interval: el("recInterval").value,
+      frequency: el("recFrequency").value,
+      startDate: el("recStart").value,
+      endDate: el("recEnd").value,
+      fixed: el("recFixed").checked,
+      amount: el("recAmount").value,
+      auto: el("recAuto").checked
+    };
+  }
+
+  function syncRecurringForm() {
+    var fixed = el("recFixed").checked;
+    el("recAuto").disabled = !fixed;
+    if (!fixed) el("recAuto").checked = false;
+    el("recInterval").max = el("recFrequency").value === "week" ? "52" : "12";
+    // Backfill only applies to a new item: an edited schedule restarts today.
+    var note = "";
+    if (!editingRecurringId) {
+      var values = recurringFormValues();
+      values.fixed = true; values.amount = "1"; values.name = values.name || "x";
+      var draft = Recurring.normalize(values);
+      if (draft) {
+        var today = Recurring.todayLocal();
+        var past = Recurring.pending(draft, today, {}).filter(function (d) { return d < today; }).length;
+        if (past) note = t("recBackfill", { count: past });
+      }
+    }
+    el("recBackfill").textContent = note;
+    el("recBackfill").classList.toggle("hidden", !note);
+  }
+
+  function openRecurringDialog(id) {
+    var index = id ? findRecurring(id) : -1;
+    var item = index === -1 ? null : state.recurring[index];
+    editingRecurringId = item ? item.id : null;
+    el("recurringDialogTitle").textContent = t(item ? "editRecurring" : "addRecurring");
+    el("recCategory").innerHTML = CATEGORIES.map(function (c) {
+      return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
+    }).join("");
+    el("recName").value = item ? item.name : "";
+    el(item && item.type === "income" ? "recTypeIncome" : "recTypeExpense").checked = true;
+    el("recCategory").value = item ? item.category : (CATEGORIES.indexOf("Bills") !== -1 ? "Bills" : CATEGORIES[0]);
+    el("recInterval").value = item ? item.interval : 1;
+    el("recFrequency").value = item ? item.frequency : "month";
+    el("recStart").value = item ? item.startDate : Recurring.todayLocal();
+    el("recEnd").value = item && item.endDate ? item.endDate : "";
+    el("recFixed").checked = item ? !!item.fixed : true;
+    el("recAmount").value = item && item.amount != null ? item.amount : "";
+    el("recAuto").checked = item ? !!item.auto : false;
+    el("recurringDelete").classList.toggle("hidden", !item);
+    el("recError").classList.add("hidden");
+    syncRecurringForm();
+    el("recurringDialog").showModal();
+    placeSessionWarning();
+    el("recName").focus();
+  }
+
+  function closeRecurringDialog() {
+    var dialog = el("recurringDialog");
+    if (dialog.open) dialog.close();
+  }
+
+  function handleRecurringSubmit(e) {
+    e.preventDefault();
+    var values = recurringFormValues();
+    var index = editingRecurringId ? findRecurring(editingRecurringId) : -1;
+    var old = index === -1 ? null : state.recurring[index];
+    if (old) {
+      values.id = old.id;
+      values.handledThrough = old.handledThrough;
+      values.doneDates = old.doneDates;
+    }
+    var item = Recurring.normalize(values);
+    if (!item) {
+      el("recError").classList.remove("hidden");
+      (values.name.trim() ? el("recAmount") : el("recName")).focus();
+      return;
+    }
+    if (old) {
+      item = Recurring.reschedule(old, item, Recurring.todayLocal());
+      state.recurring[index] = item;
+    } else {
+      state.recurring.push(item);
+    }
+    saveRecurring([item.id]);
+    closeRecurringDialog();
+    runRecurring();
+    renderRecurringList();
+  }
+
+  function bindRecurringDialog() {
+    var dialog = el("recurringDialog");
+    el("addRecurringBtn").addEventListener("click", function () { openRecurringDialog(); });
+    el("recurringList").addEventListener("click", function (e) {
+      var button = e.target.closest ? e.target.closest("button[data-rec-id]") : null;
+      if (button) openRecurringDialog(button.getAttribute("data-rec-id"));
+    });
+    el("recurringForm").addEventListener("submit", handleRecurringSubmit);
+    ["recFixed", "recFrequency", "recInterval", "recStart", "recEnd"].forEach(function (id) {
+      el(id).addEventListener("change", syncRecurringForm);
+    });
+    el("recurringForm").addEventListener("input", function () { el("recError").classList.add("hidden"); });
+    el("recurringDialogClose").addEventListener("click", closeRecurringDialog);
+    el("recurringCancel").addEventListener("click", closeRecurringDialog);
+    el("recurringDelete").addEventListener("click", function () {
+      if (!editingRecurringId || !window.confirm(t("confirmDeleteRec"))) return;
+      var id = editingRecurringId;
+      state.recurring = state.recurring.filter(function (it) { return it.id !== id; });
+      saveRecurring([]);
+      if (Sync) Sync.deleteRecurringRemote(id);
+      closeRecurringDialog();
+      runRecurring();
+      renderRecurringList();
+    });
+    // Backdrop click closes, unless the press started inside (see bindTxDialog).
+    var pressedOnBackdrop = false;
+    dialog.addEventListener("pointerdown", function (e) { pressedOnBackdrop = e.target === dialog; });
+    dialog.addEventListener("click", function (e) {
+      if (e.target === dialog && pressedOnBackdrop) closeRecurringDialog();
+      pressedOnBackdrop = false;
+    });
+    el("recurringDialog").addEventListener("close", placeSessionWarning);
+    dialog.addEventListener("close", function () {
+      var back = editingRecurringId &&
+        el("recurringList").querySelector('button[data-rec-id="' + editingRecurringId.replace(/"/g, "") + '"]');
+      (back || el("addRecurringBtn")).focus();
+    });
+  }
 
   var dueSignature = "";
   function renderDueCard() {
@@ -1470,6 +1665,7 @@
   function bindEvents() {
     bindTxDialog();
     bindDueList();
+    bindRecurringDialog();
     // A phone left open past midnight: check what became due on return.
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible" && !el("appScreen").classList.contains("hidden")) runRecurring();
@@ -1800,10 +1996,12 @@
   // clicked. While the dialog is open the warning lives inside it.
   var sessionWarningHome = null;
   function placeSessionWarning() {
-    var warn = el("sessionWarning"), dialog = el("txDialog");
-    if (!warn || !dialog) return;
+    var warn = el("sessionWarning");
+    if (!warn) return;
     if (!sessionWarningHome) sessionWarningHome = { parent: warn.parentNode, next: warn.nextSibling };
-    if (dialog.open && !warn.classList.contains("hidden")) {
+    // Whichever dialog is open covers the page.
+    var dialog = [el("txDialog"), el("recurringDialog")].filter(function (d) { return d && d.open; })[0];
+    if (dialog && !warn.classList.contains("hidden")) {
       if (warn.parentNode !== dialog) dialog.appendChild(warn);
     } else if (warn.parentNode !== sessionWarningHome.parent) {
       sessionWarningHome.parent.insertBefore(warn, sessionWarningHome.next);
@@ -2052,6 +2250,7 @@
         renderBudgets();
         break;
       case "settings":
+        renderRecurringList();
         renderCategoryList();
         break;
     }
