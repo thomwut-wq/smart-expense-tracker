@@ -181,3 +181,52 @@ create trigger smart_expense_tracker_trg_categories_updated
 
 -- Realtime publication is not needed: the app polls (see subscribe() in
 -- supabase.js) to stay dependency-free.
+
+-- ============================================================================
+-- Recurring items (added 2026-12). Self-contained: an existing project can
+-- run just this block in the SQL Editor.
+-- ============================================================================
+create table if not exists public.smart_expense_tracker_recurring (
+  id              text primary key,            -- client-generated uid
+  user_id         uuid not null references auth.users(id) on delete cascade,
+  name            text not null,
+  type            text not null check (type in ('income','expense')),
+  category        text not null default 'Other',
+  fixed           boolean not null default false,
+  amount          numeric(12,2),                -- required by the app when fixed
+  auto            boolean not null default false,
+  frequency       text not null check (frequency in ('week','month','year')),
+  repeat_every    int not null default 1 check (repeat_every between 1 and 52),
+  start_date      date not null,
+  end_date        date,
+  handled_through date,                         -- every occurrence up to here is dealt with
+  done_dates      date[] not null default '{}', -- dealt with out of order
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);
+
+create index if not exists smart_expense_tracker_idx_recurring_user
+  on public.smart_expense_tracker_recurring(user_id);
+
+comment on table public.smart_expense_tracker_recurring is 'Source repo: thomwut-wq/smart-expense-tracker';
+
+alter table public.smart_expense_tracker_recurring enable row level security;
+
+drop policy if exists "rec_select_own" on public.smart_expense_tracker_recurring;
+create policy "rec_select_own" on public.smart_expense_tracker_recurring
+  for select using ((select auth.uid()) = user_id);
+drop policy if exists "rec_insert_own" on public.smart_expense_tracker_recurring;
+create policy "rec_insert_own" on public.smart_expense_tracker_recurring
+  for insert with check ((select auth.uid()) = user_id);
+drop policy if exists "rec_update_own" on public.smart_expense_tracker_recurring;
+create policy "rec_update_own" on public.smart_expense_tracker_recurring
+  for update using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+drop policy if exists "rec_delete_own" on public.smart_expense_tracker_recurring;
+create policy "rec_delete_own" on public.smart_expense_tracker_recurring
+  for delete using ((select auth.uid()) = user_id);
+
+drop trigger if exists smart_expense_tracker_trg_recurring_updated on public.smart_expense_tracker_recurring;
+create trigger smart_expense_tracker_trg_recurring_updated
+  before update on public.smart_expense_tracker_recurring
+  for each row execute function public.smart_expense_tracker_touch_updated_at();

@@ -263,6 +263,15 @@
 
       <!-- ==================== TAB: DASHBOARD ==================== -->
       <div id="tab-panel-dashboard" class="tab-panel space-y-6">
+        <!-- Recurring items that are due (filled by renderDueCard) -->
+        <section id="dueSection" class="hidden rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle" aria-labelledby="dueHeading">
+          <h2 id="dueHeading" class="flex items-center gap-2 text-lg font-bold text-ink">
+            <span aria-hidden="true">🔔</span> <span data-i18n="dueTitle">Due</span>
+            <span id="dueCount" class="rounded-full bg-accent-100 px-2.5 py-0.5 text-sm font-bold text-accent-fg"></span>
+          </h2>
+          <ul id="dueList" class="mt-3 divide-y divide-line"></ul>
+          <p id="dueStatus" role="status" class="sr-only"></p>
+        </section>
         <!-- Summary cards -->
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div class="rounded-3xl bg-gradient-to-br from-positive-50 to-positive-50 p-6 shadow-card ring-1 ring-positive-100/50">
@@ -552,6 +561,21 @@
 
       <!-- ==================== TAB: SETTINGS ==================== -->
       <div id="tab-panel-settings" class="tab-panel hidden space-y-6">
+        <!-- Recurring items -->
+        <section id="recurringSection" class="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 flex-1 basis-60">
+              <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
+                <span aria-hidden="true">🔁</span> <span data-i18n="recurring">Recurring</span>
+              </h2>
+              <p class="mt-1.5 text-sm text-muted" data-i18n="recurringDesc">Bills and income that repeat.</p>
+            </div>
+            <button type="button" id="addRecurringBtn"
+              class="min-h-[44px] rounded-xl bg-gradient-to-r from-ink-2 to-ink px-4 text-sm font-bold text-surface shadow-soft transition hover:from-ink-3 hover:to-ink-2 active:scale-[0.98]" data-i18n="addRecurring">Add recurring item</button>
+          </div>
+          <ul id="recurringList" class="mt-4 divide-y divide-line"></ul>
+        </section>
+
         <!-- Custom categories -->
         <section class="rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle">
           <h2 class="flex items-center gap-2 text-lg font-bold text-ink">
@@ -689,10 +713,91 @@
     </form>
   </dialog>
 
+  <!-- Add / edit a recurring item -->
+  <dialog id="recurringDialog" aria-labelledby="recurringDialogTitle"
+    class="tx-dialog mb-0 mt-auto mx-0 max-h-[92vh] w-full max-w-full overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink-2 shadow-float ring-1 ring-line sm:m-auto sm:max-w-md sm:rounded-3xl">
+    <form id="recurringForm" class="space-y-4 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]" novalidate>
+      <div class="flex items-center justify-between">
+        <h2 id="recurringDialogTitle" class="text-lg font-bold text-ink">Add recurring item</h2>
+        <button type="button" id="recurringDialogClose" class="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-xl text-muted transition hover:bg-subtle hover:text-ink-4" data-i18n-aria-label="close" aria-label="Close">&times;</button>
+      </div>
+      <label class="block">
+        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="recName">Name</span>
+        <input id="recName" type="text" autocomplete="off" maxlength="80" class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm" />
+      </label>
+      <fieldset>
+        <legend class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="type">Type</legend>
+        <div class="flex gap-1 rounded-xl bg-sunken p-1">
+            <label for="recTypeExpense" class="flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-lg text-sm font-semibold text-muted transition has-[:checked]:bg-surface has-[:checked]:text-ink has-[:checked]:shadow-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-400">
+              <input id="recTypeExpense" type="radio" name="recType" value="expense" class="sr-only" checked />
+              <span data-i18n="expense">Expense</span>
+            </label>
+            <label for="recTypeIncome" class="flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-lg text-sm font-semibold text-muted transition has-[:checked]:bg-surface has-[:checked]:text-ink has-[:checked]:shadow-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-400">
+              <input id="recTypeIncome" type="radio" name="recType" value="income" class="sr-only" />
+              <span data-i18n="income">Income</span>
+            </label>
+        </div>
+      </fieldset>
+      <label class="block">
+        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="category">Category</span>
+        <select id="recCategory" class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm"></select>
+      </label>
+      <fieldset>
+        <legend class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="recEvery">Repeats every</legend>
+        <div class="flex gap-2">
+          <label for="recInterval" class="sr-only" data-i18n="recEvery">Repeats every</label>
+          <input id="recInterval" type="number" inputmode="numeric" min="1" max="52" step="1" value="1" class="w-24 flex-none rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm" />
+          <label for="recFrequency" class="sr-only" data-i18n="recUnit">Unit</label>
+          <select id="recFrequency" class="min-w-0 flex-1 rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm">
+            <option value="week" data-i18n="weeks">weeks</option>
+            <option value="month" data-i18n="months" selected>months</option>
+            <option value="year" data-i18n="years">years</option>
+          </select>
+        </div>
+      </fieldset>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="block">
+          <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="recStart">First due date</span>
+          <input id="recStart" type="date" aria-describedby="recBackfill" class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm" />
+        </label>
+        <label class="block">
+          <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="recEnd">Ends on (optional)</span>
+          <input id="recEnd" type="date" class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm" />
+        </label>
+      </div>
+      <p id="recBackfill" role="status" class="-mt-2 text-xs text-muted"></p>
+      <label class="flex min-h-[44px] cursor-pointer items-center gap-3">
+        <input id="recFixed" type="checkbox" class="h-5 w-5 rounded accent-accent-600" checked />
+        <span class="text-sm font-semibold text-ink-2" data-i18n="recFixed">Same amount every time</span>
+      </label>
+      <label class="block">
+        <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted" data-i18n="amount">Amount</span>
+        <input id="recAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" class="w-full rounded-xl border-2 border-line bg-sunken/50 px-4 py-3 text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 sm:text-sm" />
+      </label>
+      <div>
+        <label class="flex min-h-[44px] cursor-pointer items-center gap-3">
+          <input id="recAuto" type="checkbox" aria-describedby="recAutoHint" class="h-5 w-5 rounded accent-accent-600 disabled:cursor-not-allowed" />
+          <span class="text-sm font-semibold text-ink-2" data-i18n="recAuto">Record automatically on the due date</span>
+        </label>
+        <p id="recAutoHint" class="ml-8 text-xs text-muted" data-i18n="recAutoHint"></p>
+      </div>
+      <p id="recError" role="alert" class="hidden text-xs font-semibold text-negative-700" data-i18n="recInvalid">Check the name, amount and dates.</p>
+      <button type="submit"
+        class="w-full rounded-xl bg-gradient-to-r from-ink-2 to-ink px-4 py-3 text-sm font-bold text-surface shadow-soft transition hover:from-ink-3 hover:to-ink-2 active:scale-[0.98]" data-i18n="saveChanges">Save changes</button>
+      <div class="flex items-center justify-between">
+        <button type="button" id="recurringDelete"
+          class="rounded-xl px-3 py-2.5 text-sm font-bold text-negative-700 transition hover:bg-negative-50" data-i18n="recDelete">Delete recurring item</button>
+        <button type="button" id="recurringCancel"
+          class="ml-auto rounded-xl px-3 py-2.5 text-sm font-semibold text-muted transition hover:bg-subtle" data-i18n="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="i18n.js"></script>
   <script src="parser.js"></script>
   <script src="txedit.js"></script>
   <script src="csv.js"></script>
+  <script src="recurring.js"></script>
   <script src="auth.js"></script>
   <!-- Supabase + Sync (optional — works without config.js) -->
   <script src="supabase.js"></script>

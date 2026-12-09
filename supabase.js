@@ -124,7 +124,11 @@
         return refreshSession().then(function () { return api(path, opts, true); });
       }
       return readBody(res).then(function (data) {
-        if (!res.ok) throw new Error(errorMessage(data, "API error " + res.status));
+        if (!res.ok) {
+          var err = new Error(errorMessage(data, "API error " + res.status));
+          err.status = res.status;
+          throw err;
+        }
         if (opts.withCount) return { data: data, count: rowCount(res) };
         return data;
       });
@@ -146,7 +150,8 @@
   var TABLES = {
     transactions: TABLE_PREFIX + "transactions",
     budgets:      TABLE_PREFIX + "budgets",
-    categories:   TABLE_PREFIX + "categories"
+    categories:   TABLE_PREFIX + "categories",
+    recurring:    TABLE_PREFIX + "recurring"
   };
   var REST = "/rest/v1/";
 
@@ -372,6 +377,74 @@
     );
   }
 
+  // ---- Recurring items ---------------------------------------------------
+  // The table is newer than the others: until it is created (schema.sql),
+  // PostgREST answers 404. fetchRecurring() then resolves null, so callers
+  // keep their local items instead of reporting an error.
+  function isMissingTable(err) { return !!err && err.status === 404; }
+
+  function toRecRow(item) {
+    return {
+      id: item.id,
+      user_id: userId,
+      name: item.name,
+      type: item.type,
+      category: item.category,
+      fixed: !!item.fixed,
+      amount: item.amount == null ? null : item.amount,
+      auto: !!item.auto,
+      frequency: item.frequency,
+      repeat_every: item.interval,
+      start_date: item.startDate,
+      end_date: item.endDate || null,
+      handled_through: item.handledThrough || null,
+      done_dates: item.doneDates || []
+    };
+  }
+
+  function fromRecRow(r) {
+    return {
+      id: r.id,
+      name: r.name,
+      type: r.type,
+      category: r.category,
+      fixed: !!r.fixed,
+      amount: r.amount == null ? null : Number(r.amount),
+      auto: !!r.auto,
+      frequency: r.frequency,
+      interval: Number(r.repeat_every) || 1,
+      startDate: r.start_date,
+      endDate: r.end_date || null,
+      handledThrough: r.handled_through || null,
+      doneDates: Array.isArray(r.done_dates) ? r.done_dates.slice() : [],
+      updatedAt: r.updated_at || ""
+    };
+  }
+
+  function fetchRecurring() {
+    return api(REST + TABLES.recurring + "?order=start_date.asc").then(function (rows) {
+      return rows.map(fromRecRow);
+    }, function (err) {
+      if (isMissingTable(err)) return null;
+      throw err;
+    });
+  }
+
+  function upsertRecurring(items) {
+    if (!items.length) return Promise.resolve(null);
+    return api(REST + TABLES.recurring + "?on_conflict=id", {
+      method: "POST",
+      headers: { "Prefer": "resolution=merge-duplicates" },
+      body: items.map(toRecRow)
+    });
+  }
+
+  function deleteRecurring(id) {
+    return api(REST + TABLES.recurring + "?id=eq." + encodeURIComponent(id), {
+      method: "DELETE"
+    });
+  }
+
   // ---- Realtime (WebSocket via Supabase Realtime) ------------------------
   // We use the Supabase Realtime REST channel.  Returns an unsubscribe fn.
   function subscribe(table, callback) {
@@ -404,7 +477,7 @@
   // means unchanged data. Resolves to null when the server sent no count;
   // the caller must then pull everything.
   function fetchChangeMarker() {
-    var parts = ["transactions", "budgets", "categories"].map(function (key) {
+    var parts = ["transactions", "budgets", "categories", "recurring"].map(function (key) {
       return api(REST + TABLES[key] + "?select=updated_at&order=updated_at.desc&limit=1", {
         headers: { "Prefer": "count=exact" },
         withCount: true
@@ -412,6 +485,10 @@
         if (r.count === null) return null;
         var latest = r.data && r.data[0] ? r.data[0].updated_at : "";
         return key + ":" + r.count + ":" + latest;
+      }, function (err) {
+        // A recurring table that does not exist yet is a stable state.
+        if (key === "recurring" && isMissingTable(err)) return "recurring:none";
+        throw err;
       });
     });
     return Promise.all(parts).then(function (list) {
@@ -446,6 +523,11 @@
     fetchCategories: fetchCategories,
     upsertCategory: upsertCategory,
     deleteCategory: deleteCategory,
+    // Recurring items
+    fetchRecurring: fetchRecurring,
+    upsertRecurring: upsertRecurring,
+    deleteRecurring: deleteRecurring,
+    isMissingTable: isMissingTable,
     // Change check
     fetchChangeMarker: fetchChangeMarker,
     // Realtime (polling fallback)

@@ -29,13 +29,14 @@ function fakeServer(opts) {
   opts = opts || {};
   const server = {
     calls: [],
-    tables: { transactions: {}, budgets: {}, categories: {} },
+    tables: { transactions: {}, budgets: {}, categories: {}, recurring: {} },
     users: {},
     validTokens: new Set(),
     tokenSeq: 0,
     failNext: 0,
     clock: 0
   };
+  if (opts.noRecurringTable) delete server.tables.recurring;
   // Stand-in for the updated_at triggers: every write gets a later stamp.
   server.stamp = () => "2026-12-08T00:00:00." + String(++server.clock).padStart(6, "0") + "Z";
   function issue(user) {
@@ -99,7 +100,8 @@ function fakeServer(opts) {
       const keyCols = {
         transactions: ["id"],
         budgets: ["user_id", "category"],
-        categories: ["user_id", "name"]
+        categories: ["user_id", "name"],
+        recurring: ["id"]
       }[name];
       if (method === "GET") {
         const rows = Object.values(table);
@@ -359,7 +361,7 @@ test("pullAll reports which data changed so the UI can re-render", async () => {
   server.tables.transactions.r1 = Object.assign(tx("r1"), { user_id: userId, tx_date: "2026-12-01" });
   await app.Sync.pullAll();
   assert.strictEqual(seen.length, 1);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(seen[0])), { transactions: true, budgets: false, categories: false });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(seen[0])), { transactions: true, budgets: false, categories: false, recurring: false });
 
   // Nothing new: no callback, so forms being edited are left alone.
   await app.Sync.pullAll();
@@ -437,7 +439,7 @@ test("without a row count from the server, every poll falls back to a full pull"
   await app.Sync.pullAll();
   const from = server.calls.length;
   await app.Sync.poll();
-  assert.strictEqual(fullTableGets(server, from).length, 3);
+  assert.strictEqual(fullTableGets(server, from).length, 4);
 });
 
 test("polling stops while the tab is hidden and catches up when it is shown", async () => {
@@ -523,4 +525,91 @@ test("a date-only row keeps its day both ways: saved as that day, read as local 
     const got = app.Sync.loadTransactions().find((t) => t.id === "old").date;
     assert.strictEqual(got, new Date(2026, 11, 1, 12, 0).toISOString(), zone);
   });
+});
+
+// ---- Recurring items ------------------------------------------------------
+function recItem(over) {
+  return Object.assign({
+    id: "r1", name: "Netflix", type: "expense", category: "Entertainment",
+    fixed: true, amount: 419, auto: false, frequency: "month", interval: 1,
+    startDate: "2026-12-05", endDate: null, handledThrough: "2026-12-04",
+    doneDates: [], updatedAt: "2026-12-09T00:00:00.000Z"
+  }, over);
+}
+
+test("recurring items push, edit and delete", async () => {
+  const { server, app } = await loggedIn();
+  app.Sync.saveRecurring([recItem()]);
+  await settle();
+  let row = server.tables.recurring.r1;
+  assert.ok(row, "item not uploaded");
+  assert.strictEqual(row.start_date, "2026-12-05");
+  assert.strictEqual(row.handled_through, "2026-12-04");
+  assert.strictEqual(row.user_id, app.Supabase.getUserId());
+  app.Sync.saveRecurring([recItem({ amount: 499, doneDates: ["2027-01-05"] })], ["r1"]);
+  await settle();
+  row = server.tables.recurring.r1;
+  assert.strictEqual(Number(row.amount), 499);
+  assert.deepStrictEqual(Array.from(row.done_dates), ["2027-01-05"]);
+  app.Sync.deleteRecurringRemote("r1");
+  await settle();
+  assert.strictEqual(server.tables.recurring.r1, undefined);
+  assert.deepStrictEqual(queue(app), []);
+});
+
+test("recurring items pull to another device", async () => {
+  const { server, app } = await loggedIn();
+  app.Sync.saveRecurring([recItem({ endDate: "2030-11-05" })]);
+  await settle();
+  const other = loadApp(server);
+  const r = await other.ExpenseAuth.login("alice", "secret123");
+  assert.ok(r.ok, r.error);
+  other.Sync.init("alice");
+  let changed = null;
+  other.Sync.onDataChange((c) => { changed = c; });
+  await other.Sync.pullAll();
+  const items = other.Sync.loadRecurring();
+  assert.strictEqual(items.length, 1);
+  assert.strictEqual(items[0].name, "Netflix");
+  assert.strictEqual(items[0].endDate, "2030-11-05");
+  assert.strictEqual(items[0].amount, 419);
+  assert.strictEqual(items[0].fixed, true);
+  assert.ok(changed && changed.recurring, "change not reported");
+});
+
+test("an offline-created recurring item survives a pull before it uploads", async () => {
+  const { server, app } = await loggedIn();
+  server.failNext = 1;
+  app.Sync.saveRecurring([recItem()]);
+  await settle();
+  assert.ok(queue(app).some((q) => q.type === "upsertRec"), "failed push not queued");
+  await app.Sync.pullAll();
+  assert.strictEqual(app.Sync.loadRecurring().length, 1);
+});
+
+test("without the recurring table, sync keeps working and stays out of error", async () => {
+  const { server, app } = await loggedIn({ noRecurringTable: true });
+  app.Sync.saveRecurring([recItem()]);
+  app.Sync.saveTransactions([tx("t1")]);
+  await settle();
+  await app.Sync.pullAll();
+  assert.ok(server.tables.transactions.t1, "transaction not uploaded");
+  assert.notStrictEqual(app.Sync.getStatus(), "error", app.Sync.getLastError());
+  assert.strictEqual(app.Sync.loadRecurring().length, 1, "local item lost");
+  const before = server.calls.length;
+  await app.Sync.poll();
+  const pulled = server.calls.slice(before).filter((c) => c.method === "GET" && !c.search.includes("limit=1"));
+  assert.deepStrictEqual(pulled.map((c) => c.path), [], "poll downloaded tables with nothing changed");
+});
+
+test("two devices recording the same occurrence leave one transaction", async () => {
+  const { server, app } = await loggedIn();
+  const other = loadApp(server);
+  await other.ExpenseAuth.login("alice", "secret123");
+  other.Sync.init("alice");
+  const rec = { id: "rec-r1-2026-12-05", type: "expense", amount: 419, category: "Entertainment", description: "Netflix", date: "2026-12-05T05:00:00.000Z" };
+  app.Sync.saveTransactions([rec]);
+  other.Sync.saveTransactions([Object.assign({}, rec)]);
+  await settle();
+  assert.strictEqual(Object.keys(server.tables.transactions).length, 1);
 });

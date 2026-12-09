@@ -226,3 +226,125 @@ test("the idle auto-logout ends the cloud session and stops sync, like Sign out"
   const end = body("endSession");
   assert.ok(end.includes("Sync.stop()") && end.includes("Supabase.signOut()") && end.includes("Auth.logout()"), "endSession is incomplete");
 });
+
+// ---- Recurring items ------------------------------------------------------
+function stringsExist(keys) {
+  const I18n = require("./i18n.js");
+  const en = {};
+  for (const lang of ["en", "th"]) {
+    I18n.setLang(lang);
+    for (const key of keys) {
+      const v = I18n.t(key);
+      assert.notStrictEqual(v, key, `${lang}.${key} is missing`);
+      if (lang === "en") en[key] = v;
+      else assert.notStrictEqual(v, en[key], `th.${key} falls back to English`);
+    }
+  }
+  I18n.setLang("en");
+}
+
+test("index.html loads recurring.js before app.js, and the service worker caches it", () => {
+  const html = read("index.html");
+  const at = html.indexOf('<script src="recurring.js">');
+  assert.ok(at !== -1 && at < html.indexOf('<script src="app.js">'), "recurring.js not loaded before app.js");
+  assert.match(read("sw.js"), /"\.\/recurring\.js"/);
+});
+
+test("the dashboard has a due section, and recording or skipping is announced", () => {
+  const html = read("index.html");
+  const section = html.indexOf('id="dueSection"');
+  assert.ok(section !== -1, "no dueSection");
+  assert.ok(section < html.indexOf('id="totalIncome"'), "due section should come first on the dashboard");
+  assert.match(html, /id="dueList"/);
+  // Announce through a status line: aria-live on the list would read every
+  // row again whenever it is re-rendered.
+  assert.match(html, /id="dueStatus"[^>]*role="status"|role="status"[^>]*id="dueStatus"/);
+});
+
+test("due card strings exist in English and Thai", () => {
+  stringsExist(["dueTitle", "record", "skip", "dueAmountLabel", "recordedToast", "skippedToast", "varies"]);
+});
+
+test("the due check runs at start, after remote changes and when the page is shown again", () => {
+  const src = read("app.js");
+  const calls = (fnName) => {
+    const start = src.indexOf("function " + fnName + "(");
+    assert.ok(start !== -1, fnName + " missing");
+    const body = src.slice(start, src.indexOf("\n  }\n", start));
+    return /runRecurring\(\)/.test(body);
+  };
+  assert.ok(calls("showAppScreen"), "showAppScreen does not run the due check");
+  assert.ok(calls("applyRemoteChanges"), "applyRemoteChanges does not run the due check");
+  assert.match(src, /visibilitychange[\s\S]{0,200}runRecurring\(\)/, "no due check when the page is shown again");
+});
+
+test("due rows put the user's item name through escapeHtml", () => {
+  const src = read("app.js");
+  const start = src.indexOf("function renderDueCard(");
+  assert.ok(start !== -1, "renderDueCard missing");
+  const body = src.slice(start, src.indexOf("\n  }\n", start));
+  assert.match(body, /escapeHtml\(card\.name\)/);
+});
+
+test("settings has a recurring section with an add button, above categories", () => {
+  const html = read("index.html");
+  const section = html.indexOf('id="recurringSection"');
+  assert.ok(section !== -1, "no recurringSection");
+  assert.ok(section > html.indexOf('id="tab-panel-settings"'), "not in the settings tab");
+  assert.ok(section < html.indexOf('id="categoryForm"'), "should come before categories");
+  assert.match(html, /id="addRecurringBtn"/);
+  assert.match(html, /id="recurringList"/);
+});
+
+test("the recurring dialog has a labelled field for every setting", () => {
+  const html = read("index.html");
+  const start = html.indexOf('<dialog id="recurringDialog"');
+  assert.ok(start !== -1, "no recurringDialog");
+  const dialog = html.slice(start, html.indexOf("</dialog>", start));
+  assert.match(dialog, /aria-labelledby="recurringDialogTitle"/);
+  for (const id of ["recName", "recTypeExpense", "recTypeIncome", "recCategory", "recInterval", "recFrequency",
+    "recStart", "recEnd", "recFixed", "recAmount", "recAuto"]) {
+    const tag = new RegExp('<input[^>]*id="' + id + '"|<select[^>]*id="' + id + '"');
+    assert.match(dialog, tag, id + " missing");
+    // Wrapped in a <label>, or named by a <label for>.
+    const wrapped = new RegExp('<label[^>]*>(?:(?!</label>)[\\s\\S])*id="' + id + '"');
+    const forLabel = new RegExp('<label[^>]*for="' + id + '"');
+    assert.ok(wrapped.test(dialog) || forLabel.test(dialog), id + " has no label");
+  }
+  assert.match(dialog, /id="recAuto"[^>]*aria-describedby="recAutoHint"/);
+  assert.match(dialog, /id="recAutoHint"/);
+  assert.match(dialog, /id="recBackfill"[^>]*role="status"|role="status"[^>]*id="recBackfill"/);
+});
+
+test("recurring settings strings exist in English and Thai", () => {
+  stringsExist(["recurring", "recurringDesc", "addRecurring", "editRecurring", "recName", "recEvery",
+    "weeks", "months", "years", "recStart", "recEnd", "recFixed", "recAuto", "recAutoHint", "recBackfill",
+    "recNext", "recDelete", "recNone", "recInvalid", "recEnded", "confirmDeleteRec"]);
+});
+
+test("schedules are described in words in both languages", () => {
+  const src = read("app.js");
+  assert.match(src, /function describeSchedule\(item\)/);
+  stringsExist(["schedWeek", "schedWeekN", "schedMonth", "schedMonthN", "schedYear", "schedYearN"]);
+});
+
+test("recurring item names are escaped in the settings list", () => {
+  const src = read("app.js");
+  const start = src.indexOf("function renderRecurringList(");
+  assert.ok(start !== -1, "renderRecurringList missing");
+  const body = src.slice(start, src.indexOf("\n  }\n", start));
+  assert.match(body, /escapeHtml\(item\.name\)/);
+});
+
+test("the idle warning also moves into the recurring dialog", () => {
+  const app = read("app.js");
+  assert.match(app, /function placeSessionWarning\(\)[\s\S]{0,700}recurringDialog/);
+  assert.match(app, /el\("recurringDialog"\)\.addEventListener\("close", placeSessionWarning\)/);
+});
+
+test("the repeat count stays narrow so the unit picker fits beside it", () => {
+  const html = read("index.html");
+  const tag = html.match(/<input id="recInterval"[^>]*>/)[0];
+  assert.doesNotMatch(tag, /\bw-full\b/, "w-full beats w-24 and pushes the unit picker out of the dialog");
+  assert.match(tag, /\bw-24\b/);
+});
