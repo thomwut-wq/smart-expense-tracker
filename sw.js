@@ -9,7 +9,7 @@
  * Bump CACHE when the list of shell files changes; old caches are deleted
  * on activate.
  */
-var CACHE = "smart-expense-tracker-v5";
+var CACHE = "smart-expense-tracker-v6";
 var SHELL = [
   "./",
   "./index.html",
@@ -24,7 +24,11 @@ var SHELL = [
   "./sync.js",
   "./config.js",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png",
+  "./apple-touch-icon.png"
 ];
 
 self.addEventListener("install", function (event) {
