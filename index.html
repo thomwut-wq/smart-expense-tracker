@@ -263,6 +263,15 @@
 
       <!-- ==================== TAB: DASHBOARD ==================== -->
       <div id="tab-panel-dashboard" class="tab-panel space-y-6">
+        <!-- Recurring items that are due (filled by renderDueCard) -->
+        <section id="dueSection" class="hidden rounded-3xl bg-surface p-6 shadow-card ring-1 ring-subtle" aria-labelledby="dueHeading">
+          <h2 id="dueHeading" class="flex items-center gap-2 text-lg font-bold text-ink">
+            <span aria-hidden="true">🔔</span> <span data-i18n="dueTitle">Due</span>
+            <span id="dueCount" class="rounded-full bg-accent-100 px-2.5 py-0.5 text-sm font-bold text-accent-fg"></span>
+          </h2>
+          <ul id="dueList" class="mt-3 divide-y divide-line"></ul>
+          <p id="dueStatus" role="status" class="sr-only"></p>
+        </section>
         <!-- Summary cards -->
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div class="rounded-3xl bg-gradient-to-br from-positive-50 to-positive-50 p-6 shadow-card ring-1 ring-positive-100/50">
@@ -693,6 +702,7 @@
   <script src="parser.js"></script>
   <script src="txedit.js"></script>
   <script src="csv.js"></script>
+  <script src="recurring.js"></script>
   <script src="auth.js"></script>
   <!-- Supabase + Sync (optional — works without config.js) -->
   <script src="supabase.js"></script>

@@ -13,6 +13,8 @@
   var CATEGORIES_KEY = "smart-expense-tracker:categories"; // overwritten per user
   var Parser = window.ExpenseParser;
   var TxEdit = window.TxEdit;
+  var Recurring = window.Recurring;
+  var RECURRING_KEY = "smart-expense-tracker:recurring"; // overwritten per user
   var CATEGORIES = Parser.CATEGORIES;
 
   // Default colors used for category bars (Tailwind-ish hex values).
@@ -32,7 +34,7 @@
   // Custom categories: { name: { color, keywords: [..] } }
   var customCategories = {};
 
-  var state = { transactions: [], budgets: {} };
+  var state = { transactions: [], budgets: {}, recurring: [], dueCards: [] };
   // Report state: 'week' | 'month', offset 0 = current period, -1 = previous, …
   var report = { period: "month", offset: 0 };
   // Table filter state.
@@ -262,6 +264,163 @@
     return "ok";
   }
 
+  // ---- Recurring items ---------------------------------------------------
+  function loadRecurring() {
+    if (Sync) {
+      state.recurring = Sync.loadRecurring();
+      return;
+    }
+    try {
+      var list = JSON.parse(localStorage.getItem(RECURRING_KEY) || "[]");
+      state.recurring = Array.isArray(list) ? list : [];
+    } catch (e) {
+      state.recurring = [];
+    }
+  }
+
+  // changedIds: the items to upload; omit to upload all of them.
+  function saveRecurring(changedIds) {
+    if (Sync) {
+      Sync.saveRecurring(state.recurring, changedIds);
+      return;
+    }
+    try {
+      localStorage.setItem(RECURRING_KEY, JSON.stringify(state.recurring));
+    } catch (e) { /* storage full or unavailable — ignore */ }
+  }
+
+  function findRecurring(id) {
+    for (var i = 0; i < state.recurring.length; i++) {
+      if (state.recurring[i].id === id) return i;
+    }
+    return -1;
+  }
+
+  // Add what automatic items owe and refresh the due cards. Safe to run
+  // any time: occurrences already dealt with are never added again.
+  function runRecurring() {
+    if (!Recurring) return;
+    var result = Recurring.runDue(state.recurring, state.transactions, Recurring.todayLocal());
+    var changedIds = [];
+    result.items.forEach(function (item, i) {
+      if (item !== state.recurring[i]) changedIds.push(item.id);
+    });
+    if (changedIds.length) {
+      state.recurring = result.items;
+      saveRecurring(changedIds);
+    }
+    state.dueCards = result.cards;
+    if (result.added.length) {
+      var have = {};
+      state.transactions.forEach(function (t) { have[t.id] = true; });
+      result.added.forEach(function (t) {
+        if (!have[t.id]) state.transactions.push(t);
+      });
+      TxEdit.sortByDateDesc(state.transactions);
+      save();
+      render();
+    } else {
+      renderDueCard();
+    }
+  }
+
+  // Mark one occurrence done; with an amount, also record its transaction.
+  function resolveDue(itemId, date, amount) {
+    var index = findRecurring(itemId);
+    if (index === -1) return;
+    var item = state.recurring[index];
+    if (amount !== undefined) {
+      var tx = Recurring.toTransaction(item, date, amount);
+      if (!state.transactions.some(function (t) { return t.id === tx.id; })) {
+        state.transactions.push(tx);
+        TxEdit.sortByDateDesc(state.transactions);
+        save();
+      }
+    }
+    state.recurring[index] = Recurring.markDone(item, date);
+    saveRecurring([itemId]);
+    state.dueCards = state.dueCards.filter(function (c) {
+      return !(c.itemId === itemId && c.date === date);
+    });
+    el("dueStatus").textContent = t(amount !== undefined ? "recordedToast" : "skippedToast", { name: item.name });
+    render();
+  }
+
+  function dayToLocalISO(day) { return day + "T12:00:00"; }
+
+  var dueSignature = "";
+  function renderDueCard() {
+    var section = el("dueSection");
+    if (!section) return;
+    var cards = state.dueCards || [];
+    // Rebuild only when the cards change, so typing in an amount is not
+    // wiped by an unrelated re-render.
+    var signature = I18n.getLang() + "|" + JSON.stringify(cards);
+    if (signature === dueSignature) return;
+    dueSignature = signature;
+    section.classList.toggle("hidden", cards.length === 0);
+    el("dueCount").textContent = cards.length ? String(cards.length) : "";
+    el("dueList").innerHTML = cards.map(function (card, i) {
+      var isIncome = card.type === "income";
+      var amountHtml;
+      if (card.fixed) {
+        amountHtml = '<span class="font-bold ' + (isIncome ? "text-positive-700" : "text-negative-700") + '">' +
+          (isIncome ? "+" : "-") + formatMoney(card.amount) + '</span>';
+      } else {
+        amountHtml =
+          '<label class="sr-only" for="dueAmount' + i + '">' + escapeHtml(t("dueAmountLabel", { name: card.name })) + '</label>' +
+          '<input id="dueAmount' + i + '" type="text" inputmode="decimal" autocomplete="off" aria-describedby="dueError' + i + '"' +
+            ' value="' + (card.amount == null ? "" : escapeHtml(String(card.amount))) + '" placeholder="0.00"' +
+            ' class="w-28 rounded-xl border-2 border-line bg-sunken/50 px-3 py-2 text-right text-base transition focus:border-accent-600 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-accent-100 aria-[invalid=true]:border-negative-400 sm:text-sm" />';
+      }
+      return (
+        '<li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3" data-item="' + escapeHtml(card.itemId) + '" data-date="' + escapeHtml(card.date) + '" data-index="' + i + '">' +
+          '<div class="min-w-0 flex-1 basis-40">' +
+            '<p class="truncate font-semibold text-ink-2">' + escapeHtml(card.name) + '</p>' +
+            '<p class="text-xs text-muted">' + escapeHtml(formatDate(dayToLocalISO(card.date))) + '</p>' +
+          '</div>' +
+          amountHtml +
+          '<div class="flex gap-1">' +
+            '<button type="button" data-due-action="record" class="min-h-[44px] rounded-xl bg-gradient-to-r from-ink-2 to-ink px-4 text-sm font-bold text-surface shadow-soft transition hover:from-ink-3 hover:to-ink-2 active:scale-[0.98]">' + escapeHtml(t("record")) + '</button>' +
+            '<button type="button" data-due-action="skip" class="min-h-[44px] rounded-xl px-4 text-sm font-semibold text-muted transition hover:bg-subtle">' + escapeHtml(t("skip")) + '</button>' +
+          '</div>' +
+          '<p id="dueError' + i + '" role="alert" class="hidden w-full text-xs font-semibold text-negative-700">' + escapeHtml(t("amountInvalid")) + '</p>' +
+        '</li>'
+      );
+    }).join("");
+  }
+
+  function bindDueList() {
+    el("dueList").addEventListener("click", function (e) {
+      var button = e.target.closest ? e.target.closest("button[data-due-action]") : null;
+      if (!button) return;
+      var row = button.closest("li");
+      var index = Number(row.getAttribute("data-index"));
+      var card = state.dueCards[index];
+      if (!card) return;
+      if (button.getAttribute("data-due-action") === "skip") {
+        resolveDue(card.itemId, card.date);
+        return;
+      }
+      var amount = card.amount;
+      if (!card.fixed) {
+        var input = el("dueAmount" + index);
+        amount = Number(String(input.value).replace(/,/g, "").trim());
+        var ok = input.value.trim() !== "" && isFinite(amount) && amount > 0;
+        input.setAttribute("aria-invalid", ok ? "false" : "true");
+        el("dueError" + index).classList.toggle("hidden", ok);
+        if (!ok) { input.focus(); return; }
+      }
+      resolveDue(card.itemId, card.date, amount);
+    });
+    el("dueList").addEventListener("input", function (e) {
+      if (e.target.tagName !== "INPUT") return;
+      e.target.setAttribute("aria-invalid", "false");
+      var err = el(e.target.getAttribute("aria-describedby"));
+      if (err) err.classList.add("hidden");
+    });
+  }
+
   // ---- Edit dialog -------------------------------------------------------
   var txDialogRowIndex = 0; // position of the edited row, for focus after delete
   var txDialogOriginal = null; // the row as the form was filled from it
@@ -394,6 +553,7 @@
 
   // ---- Rendering ---------------------------------------------------------
   function render() {
+    renderDueCard();
     renderSummary();
     renderTrendChart();
     renderChart();
@@ -1309,6 +1469,11 @@
 
   function bindEvents() {
     bindTxDialog();
+    bindDueList();
+    // A phone left open past midnight: check what became due on return.
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && !el("appScreen").classList.contains("hidden")) runRecurring();
+    });
     el("smartParseBtn").addEventListener("click", handleSmartParse);
     el("smartInput").addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); handleSmartParse(); }
@@ -1470,6 +1635,7 @@
     STORAGE_KEY = Auth.transactionsKey(username);
     BUDGETS_KEY = Auth.budgetsKey(username);
     CATEGORIES_KEY = Auth.categoriesKey(username);
+    RECURRING_KEY = "smart-expense-tracker:recurring:" + username;
     el("authScreen").classList.add("hidden");
     el("appScreen").classList.remove("hidden");
     // Header user info.
@@ -1491,7 +1657,9 @@
     renderCategoryList();
     load();
     loadBudgets();
+    loadRecurring();
     render();
+    runRecurring();
     // Show the dashboard tab by default.
     switchTab("dashboard");
     // Start the idle session timer.
@@ -1516,7 +1684,9 @@
     }
     if (changed.transactions) load();
     if (changed.budgets) loadBudgets();
+    if (changed.recurring) loadRecurring();
     render();
+    runRecurring();
     // The row open in the edit dialog may have just been deleted elsewhere.
     var dialog = el("txDialog");
     if (changed.transactions && dialog && dialog.open) {
@@ -1869,6 +2039,7 @@
   function renderActiveTab() {
     switch (currentTab) {
       case "dashboard":
+        renderDueCard();
         renderSummary();
         renderReport();
         renderTrendChart();
