@@ -713,66 +713,13 @@
       JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
   }
 
-  function csvEscape(value) {
-    var s = String(value == null ? "" : value);
-    if (/[",\n\r]/.test(s)) {
-      return '"' + s.replace(/"/g, '""') + '"';
-    }
-    return s;
-  }
-
   function exportCSV() {
     if (state.transactions.length === 0) {
       window.alert(t("noTransactionsExport"));
       return;
     }
-    var header = ["id", "date", "type", "amount", "category", "description"];
-    var rows = [header.join(",")];
-    state.transactions.forEach(function (t) {
-      rows.push([
-        csvEscape(t.id),
-        csvEscape(t.date),
-        csvEscape(t.type),
-        csvEscape(t.amount),
-        csvEscape(t.category),
-        csvEscape(t.description)
-      ].join(","));
-    });
     downloadFile("transactions-" + timestamp() + ".csv",
-      rows.join("\n"), "text/csv;charset=utf-8");
-  }
-
-  // Naive CSV parser that handles quoted fields, doubled quotes, and CRLF.
-  function parseCSV(text) {
-    var rows = [];
-    var row = [];
-    var field = "";
-    var inQuotes = false;
-    for (var i = 0; i < text.length; i++) {
-      var ch = text[i];
-      if (inQuotes) {
-        if (ch === '"') {
-          if (text[i + 1] === '"') { field += '"'; i++; }
-          else { inQuotes = false; }
-        } else {
-          field += ch;
-        }
-      } else {
-        if (ch === '"') {
-          inQuotes = true;
-        } else if (ch === ",") {
-          row.push(field); field = "";
-        } else if (ch === "\n") {
-          row.push(field); rows.push(row); row = []; field = "";
-        } else if (ch === "\r") {
-          // ignore — handled by \n
-        } else {
-          field += ch;
-        }
-      }
-    }
-    if (field !== "" || row.length > 0) { row.push(field); rows.push(row); }
-    return rows;
+      Csv.toCSV(state.transactions), "text/csv;charset=utf-8");
   }
 
   function normalizeTx(raw) {
@@ -804,7 +751,7 @@
   }
 
   function importFromCSV(text, mode) {
-    var rows = parseCSV(text);
+    var rows = Csv.parseCSV(text).map(function (cells) { return cells.map(Csv.unguard); });
     if (rows.length < 2) {
       return { ok: false, error: "CSV file has no data rows." };
     }
